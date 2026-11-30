@@ -102,12 +102,6 @@ impl Eip7702Auth {
     }
 }
 
-/// A UserOperation hash.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(js, derive(tsify::Tsify))]
-#[cfg_attr(js, tsify(into_wasm_abi, from_wasm_abi, type = "`0x${string}`"))]
-pub struct UserOperationHash(pub B256);
-
 /// Gas limits returned by `eth_estimateUserOperationGas`.
 ///
 /// EntryPoint 0.7 & 0.8

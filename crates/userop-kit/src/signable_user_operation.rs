@@ -136,7 +136,7 @@ mod tests {
 
         let signing_hash = op.signing_hash();
         let signed = op.sign(&signer).await.unwrap();
-        let signature = signed.user_op.signature.clone();
+        let signature = signed.user_op().signature.clone();
         let signature = Signature::try_from(signature.as_ref()).expect("Invalid signature");
         insta::assert_debug_snapshot!(signature);
 
@@ -170,9 +170,9 @@ mod tests {
 
         let signed = operation.into_signed(owner.address(), signature).unwrap();
 
-        assert_eq!(signed.user_op.sender, sender);
-        assert_ne!(signed.user_op.sender, owner.address());
-        assert_eq!(signed.user_op.signature.as_ref(), signature.as_bytes());
+        assert_eq!(signed.user_op().sender, sender);
+        assert_ne!(signed.user_op().sender, owner.address());
+        assert_eq!(signed.user_op().signature.as_ref(), signature.as_bytes());
     }
 
     #[test]
@@ -229,7 +229,7 @@ mod tests {
         let signed = operation.into_signed(owner.address(), signature).unwrap();
 
         assert!(matches!(
-            signed.user_op.authorization,
+            signed.user_op().authorization,
             Eip7702Auth::Signed(_)
         ));
     }

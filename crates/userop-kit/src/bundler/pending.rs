@@ -1,19 +1,17 @@
 use alloy::{
+    primitives::B256,
     providers::RootProvider,
     transports::{TransportError, TransportResult},
 };
 use web_time::{Duration, Instant};
 
-use crate::{
-    bundler::BundlerApi,
-    user_operation::{UserOperationHash, UserOperationReceipt},
-};
+use crate::{bundler::BundlerApi, user_operation::UserOperationReceipt};
 
 /// A submitted UserOperation awaiting inclusion.
 #[derive(Debug, Clone)]
 pub struct PendingUserOperation {
     provider: RootProvider,
-    hash: UserOperationHash,
+    hash: B256,
     poll_interval: Duration,
     timeout: Duration,
 }
@@ -24,11 +22,11 @@ pub enum PendingUserOperationError {
     #[error(transparent)]
     Transport(#[from] TransportError),
     #[error("UserOperation {0:?} was not included before the timeout")]
-    Timeout(UserOperationHash),
+    Timeout(B256),
 }
 
 impl PendingUserOperation {
-    pub fn new(provider: RootProvider, hash: UserOperationHash) -> Self {
+    pub fn new(provider: RootProvider, hash: B256) -> Self {
         Self {
             provider,
             hash,
@@ -38,7 +36,7 @@ impl PendingUserOperation {
     }
 
     /// The submitted UserOperation's hash.
-    pub fn hash(&self) -> UserOperationHash {
+    pub fn hash(&self) -> B256 {
         self.hash
     }
 
