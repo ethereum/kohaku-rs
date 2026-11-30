@@ -195,13 +195,15 @@ impl UserOperation {
     /// Returns the total gas limit for this UserOperation, including paymaster gas limits if
     /// applicable.
     pub fn total_gas_limit(&self) -> u128 {
-        let mut total =
-            self.pre_verification_gas + self.verification_gas_limit + self.call_gas_limit;
+        let mut total = self
+            .pre_verification_gas
+            .saturating_add(self.verification_gas_limit)
+            .saturating_add(self.call_gas_limit);
         if let Some(paymaster_verification_gas_limit) = self.paymaster_verification_gas_limit {
-            total += paymaster_verification_gas_limit;
+            total = total.saturating_add(paymaster_verification_gas_limit);
         }
         if let Some(paymaster_post_op_gas_limit) = self.paymaster_post_op_gas_limit {
-            total += paymaster_post_op_gas_limit;
+            total = total.saturating_add(paymaster_post_op_gas_limit);
         }
         total
     }
