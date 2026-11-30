@@ -67,7 +67,6 @@ impl<P: Provider> SmartAccount for Simple7702Account<P> {
     }
 
     async fn init(&self) -> Result<AccountInit, SmartAccountError> {
-        let code = self.provider.get_code_at(self.owner).await?;
         let auth_address = account_authorization(&self.provider, self.owner).await?;
 
         if auth_address == Some(self.implementation) {

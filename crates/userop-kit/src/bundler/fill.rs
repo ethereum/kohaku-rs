@@ -38,11 +38,11 @@ pub async fn fill_user_operation<S: SmartAccount + ?Sized>(
         user_op.set_gas_limits(gas_limits);
     }
 
-    Ok(SignableUserOperation {
+    Ok(SignableUserOperation::new(
         user_op,
-        entry_point: account.entry_point(),
-        domain: account.domain(),
-    })
+        account.entry_point(),
+        account.domain(),
+    ))
 }
 
 #[cfg(all(test, native))]
