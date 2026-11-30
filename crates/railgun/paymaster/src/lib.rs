@@ -561,7 +561,10 @@ impl<'a> RailgunUserOps<'a> {
             .with_gas_limits(gas.limits)
             .with_max_fee_per_gas(gas.fees.max_fee_per_gas)
             .with_max_priority_fee_per_gas(gas.fees.max_priority_fee_per_gas);
-        Ok(self.provider.prepare_user_operation(sender, request).await?)
+        Ok(self
+            .provider
+            .prepare_user_operation(sender, request)
+            .await?)
     }
 
     /// Build spends into a `UserOperation` for a compatible delegated or deployed account.
@@ -648,7 +651,7 @@ impl<'a> RailgunUserOps<'a> {
             );
             signable.user_op.paymaster_verification_gas_limit =
                 Some(estimated_paymaster_verification_gas_limit);
-            let total_gas = signable.total_gas_limit();
+            let total_gas = signable.user_op.total_gas_limit();
             let new_fee = total_gas * signable.user_op.max_fee_per_gas;
             info!("Estimated total gas: {}", total_gas);
             info!(
@@ -720,7 +723,7 @@ async fn estimate_paymaster_verification_gas_limit(
     provider: &DynProvider,
     user_op: &SignableUserOperation,
 ) -> Result<u128, UserOpError> {
-    let entry_point = user_op.entry_point;
+    let entry_point = user_op.entry_point();
     let Some(paymaster) = user_op.user_op.paymaster else {
         return Ok(0);
     };

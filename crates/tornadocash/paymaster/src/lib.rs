@@ -112,7 +112,8 @@ impl<B: BundlerApi + PimlicoApi + ?Sized> TornadoPaymasterExt for B {
             )
             .await?;
 
-        let max_cost = U256::from(estimate.total_gas_limit()) * U256::from(fees.max_fee_per_gas);
+        let max_cost =
+            U256::from(estimate.user_op.total_gas_limit()) * U256::from(fees.max_fee_per_gas);
         let fee = quote_in_fee_token(provider, pool, paymaster, max_cost).await?;
         if fee > denomination {
             return Err(PaymasterError::InsufficientDenomination {

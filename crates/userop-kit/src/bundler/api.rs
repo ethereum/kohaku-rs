@@ -78,7 +78,7 @@ impl<P: Provider> BundlerApi for P {
                 .client()
                 .request(
                     "eth_estimateUserOperationGas",
-                    (op.user_op.clone(), op.entry_point),
+                    (op.user_op.clone(), op.entry_point()),
                 )
                 .await;
         };
@@ -86,7 +86,7 @@ impl<P: Provider> BundlerApi for P {
         self.client()
             .request(
                 "eth_estimateUserOperationGas",
-                (op.user_op.clone(), op.entry_point, state_override.clone()),
+                (op.user_op.clone(), op.entry_point(), state_override.clone()),
             )
             .await
     }

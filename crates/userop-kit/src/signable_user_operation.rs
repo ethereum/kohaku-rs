@@ -11,18 +11,47 @@ use crate::{
     user_operation::{Eip7702Auth, PackedUserOperation, UserOperation},
 };
 
-/// A signable UserOperation, which includes the UserOperation data alongside the EntryPoint to
-/// which it will be sent.
+/// A signable `UserOperation`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignableUserOperation {
     pub user_op: UserOperation,
-    pub entry_point: Address,
-    pub(crate) domain: Eip712Domain,
+    entry_point: Address,
+    domain: Eip712Domain,
 }
 
 impl SignableUserOperation {
-    /// Signs the UserOperation with the provided signer
+    pub fn new(
+        user_op: UserOperation,
+        entry_point: Address,
+        domain: Eip712Domain,
+    ) -> SignableUserOperation {
+        SignableUserOperation {
+            user_op,
+            entry_point,
+            domain,
+        }
+    }
+
+    /// Returns the 4337 EntryPoint address for this `UserOperation`.
+    pub fn entry_point(&self) -> Address {
+        self.entry_point
+    }
+
+    /// Computes the EIP-712 signing hash for this `UserOperation`.
+    pub fn signing_hash(&self) -> B256 {
+        PackedUserOperation::from(&self.user_op).eip712_signing_hash(&self.domain)
+    }
+
+    /// Returns the EIP-712 payload for external `UserOperation` signing.
+    pub fn typed_data(&self) -> TypedData {
+        TypedData::from_struct(
+            &PackedUserOperation::from(&self.user_op),
+            Some(self.domain.clone()),
+        )
+    }
+
+    /// Signs the `UserOperation` with the provided signer.
     pub async fn sign<S: Signer + ?Sized>(
         &self,
         signer: &S,
@@ -52,14 +81,6 @@ impl SignableUserOperation {
         ))
     }
 
-    /// Returns the EIP-712 payload for external UserOperation signing.
-    pub fn typed_data(&self) -> TypedData {
-        TypedData::from_struct(
-            &PackedUserOperation::from(&self.user_op),
-            Some(self.domain.clone()),
-        )
-    }
-
     /// Attaches the owner's signature to this operation.
     ///
     /// For EIP-7702 operations, the authorization must already be signed.
@@ -87,17 +108,6 @@ impl SignableUserOperation {
             self.entry_point,
             &self.domain,
         ))
-    }
-
-    /// Returns the total gas limit for this UserOperation, including paymaster gas limits if
-    /// applicable.
-    pub fn total_gas_limit(&self) -> u128 {
-        self.user_op.total_gas_limit()
-    }
-
-    /// Computes the EIP-712 signing hash for this UserOperation
-    pub fn signing_hash(&self) -> B256 {
-        PackedUserOperation::from(&self.user_op).eip712_signing_hash(&self.domain)
     }
 }
 

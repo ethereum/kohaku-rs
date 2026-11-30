@@ -182,7 +182,7 @@ async fn test_broadcast_utxo() -> Result<(), anyhow::Error> {
     assert!(report.fee > 0 && report.fee < initial_private - UNSHIELD_AMOUNT);
     assert_eq!(signable.user_op.paymaster, Some(paymaster));
     assert_eq!(
-        signable.total_gas_limit() * signable.user_op.max_fee_per_gas,
+        signable.user_op.total_gas_limit() * signable.user_op.max_fee_per_gas,
         report.fee
     );
 
