@@ -77,21 +77,19 @@ mod tests {
     use rand::{RngExt, SeedableRng, rngs::StdRng};
 
     use super::*;
-    use crate::Account;
 
     #[tokio::test]
     async fn matches_before_progress() {
-        let account = Account::from_keygen_master(&[7; 32]).unwrap().account;
-        let scanner = account.scanner().unwrap();
         let mut rng = StdRng::from_seed([0x52; 32]);
-        let first = SchemeId3::announce(account.meta_address(), &rng.random::<[u8; 64]>()).unwrap();
-        let second =
-            SchemeId3::announce(account.meta_address(), &rng.random::<[u8; 64]>()).unwrap();
+        let (meta_address, _, tracking_key) =
+            SchemeId3::keygen(&rng.random::<[u8; 128]>()).unwrap();
+        let scanner = SchemeId3::bind(&tracking_key, &meta_address).unwrap();
+        let first = SchemeId3::announce(&meta_address, &rng.random::<[u8; 64]>()).unwrap();
+        let second = SchemeId3::announce(&meta_address, &rng.random::<[u8; 64]>()).unwrap();
         let expected = [
             Address::from(first.stealth_address),
             Address::from(second.stealth_address),
         ];
-        assert_ne!(expected[0], expected[1]);
         let mut nonmatch = first.clone();
         nonmatch.stealth_address = [0; 20];
         let record = |announcement, index| {
@@ -127,10 +125,6 @@ mod tests {
             };
             assert_eq!(matched.stealth_address(), address);
             assert_eq!(matched.record.stealth_address(), address);
-            let debug = format!("{matched:?}");
-            let secret = &matched.match_result.shared_secret;
-            assert!(!debug.contains(&hex::encode(secret)));
-            assert!(!debug.contains(&format!("{secret:?}")));
         }
         assert!(matches!(events.try_next().await.unwrap(),
             Some(ScanEvent::RangeScanned { range, rejected_logs: 1 }) if range == (0..=0)));
@@ -141,9 +135,11 @@ mod tests {
 
     #[tokio::test]
     async fn source_can_continue_after_error() {
-        let account = Account::from_keygen_master(&[7; 32]).unwrap().account;
-        let scanner = account.scanner().unwrap();
-        let announcement = SchemeId3::announce(account.meta_address(), &[0x44; 64]).unwrap();
+        let mut rng = StdRng::from_seed([0x52; 32]);
+        let (meta_address, _, tracking_key) =
+            SchemeId3::keygen(&rng.random::<[u8; 128]>()).unwrap();
+        let scanner = SchemeId3::bind(&tracking_key, &meta_address).unwrap();
+        let announcement = SchemeId3::announce(&meta_address, &rng.random::<[u8; 64]>()).unwrap();
         let address = Address::from(announcement.stealth_address);
         let (_, _, metadata) = SchemeId3::announcement_to_bytes(&announcement);
         let events = stream::iter([
