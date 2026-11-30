@@ -20,6 +20,19 @@ pub struct SignableUserOperation {
     domain: Eip712Domain,
 }
 
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum SignableUserOperationError {
+    #[error("Signer Error: {0}")]
+    Signer(#[from] alloy::signers::Error),
+    #[error("Signature Error: {0}")]
+    Signature(#[from] alloy::primitives::SignatureError),
+    #[error("Unassigned")]
+    Unassigned,
+    #[error("Signature does not match owner {0}")]
+    SignatureOwnerMissmatch(Address),
+}
+
 impl SignableUserOperation {
     pub fn new(
         user_op: UserOperation,
@@ -55,7 +68,7 @@ impl SignableUserOperation {
     pub async fn sign<S: Signer + ?Sized>(
         &self,
         signer: &S,
-    ) -> Result<SignedUserOperation, alloy::signers::Error> {
+    ) -> Result<SignedUserOperation, SignableUserOperationError> {
         let mut user_op = self.user_op.clone();
 
         user_op.signature = signer
@@ -92,15 +105,15 @@ impl SignableUserOperation {
         mut self,
         owner: Address,
         signature: Signature,
-    ) -> anyhow::Result<SignedUserOperation> {
-        anyhow::ensure!(
-            signature.recover_address_from_prehash(&self.signing_hash())? == owner,
-            "UserOperation signature does not match the selected owner"
-        );
-        anyhow::ensure!(
-            !matches!(self.user_op.authorization, Eip7702Auth::Unsigned(_)),
-            "EIP-7702 authorization is still unsigned"
-        );
+    ) -> Result<SignedUserOperation, SignableUserOperationError> {
+        if signature.recover_address_from_prehash(&self.signing_hash())? != owner {
+            return Err(SignableUserOperationError::SignatureOwnerMissmatch(owner));
+        }
+
+        if matches!(self.user_op.authorization, Eip7702Auth::Unsigned(_)) {
+            return Err(SignableUserOperationError::Unassigned);
+        }
+
         self.user_op.signature = signature.as_bytes().into();
 
         Ok(SignedUserOperation::new(
