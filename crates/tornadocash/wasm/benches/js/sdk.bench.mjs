@@ -1,55 +1,51 @@
-import { afterAll, inject, test } from 'vitest';
+import { inject, test } from 'vitest';
 import { loadSdk, loadArtifactBytes } from '#runtime';
 
-// Fixed, bounded repetitions also bound fresh browser module/WASM instances.
-const iterations = inject('smoke') ? 1 : 5;
+// Run `just bench` from the wasm crate; `just chromium` installs the browser.
+// Warm up once, then collect 10 samples (3 for proving), in both local and CI runs.
+// Setup and result consumption are untimed. Cold start reinitializes bindings/WASM
+// with local caches; artifact loading measures deserialization of prepared bytes.
+const runOptions = {
+  iterations: 10, time: 0,
+  warmup: true, warmupIterations: 1, warmupTime: 0,
+};
 const options = name => ({
   perProject: true,
   writeResult: `${inject('resultPath')}/${name}.json`,
 });
-let sdk, bytes, artifacts, asset, pool, note, tree, proof, withdrawal;
+let sdk, bytes;
 async function initialize() {
   sdk ??= await loadSdk();
   bytes ??= await loadArtifactBytes();
 }
-afterAll(() => {
-  withdrawal?.free(); proof?.free(); tree?.free(); note?.free();
-  pool?.free(); asset?.free(); artifacts?.free();
-});
 
 // Use a fresh generated module; artifacts are deliberately not loaded here.
 test('cold start: generated bindings and WASM initialization', async ({ bench }) => {
   let fresh;
   await bench('cold-start', { ...options('cold-start'), afterEach() {
-    // Consume the initialized API without adding SDK operations to its timing.
     if (fresh && typeof fresh.Note !== 'function') throw new Error('SDK did not initialize');
     fresh = undefined;
-  } }, async () => { fresh = await loadSdk(); }).run({ iterations, time: 0, warmup: false });
+  } }, async () => { fresh = await loadSdk(); }).run(runOptions);
 });
 
 test('load artifacts: CircuitArtifacts.fromBytes', async ({ bench }) => {
   await initialize();
-  let loaded;
-  await bench('load-artifacts', { ...options('load-artifacts'), afterEach() {
-    loaded?.free(); loaded = undefined;
-  } }, () => { loaded = sdk.CircuitArtifacts.fromBytes(bytes); }).run({ iterations, time: 0, warmup: false });
+  await bench('load-artifacts', options('load-artifacts'),
+    () => sdk.CircuitArtifacts.fromBytes(bytes)).run(runOptions);
 });
 
 test('proving: Withdrawal.prove', async ({ bench }) => {
   await initialize();
-  artifacts = sdk.CircuitArtifacts.fromBytes(bytes);
-  asset = sdk.Asset.eth();
-  pool = new sdk.Pool(1n, '0x0000000000000000000000000000000000000011', asset,
-    100000000000000000n, 0n);
-  note = new sdk.Note(`0x${'01'.repeat(31)}`, `0x${'02'.repeat(31)}`);
-  tree = sdk.MerkleTree.fromLeaves([note.commitment()]);
-  proof = tree.proof(0);
-  withdrawal = new sdk.Withdrawal(pool, note, '0x0000000000000000000000000000000000000022');
+  const artifacts = sdk.CircuitArtifacts.fromBytes(bytes);
+  const pool = sdk.Pool.known()[0];
+  const note = new sdk.Note(`0x${'01'.repeat(31)}`, `0x${'02'.repeat(31)}`);
+  const tree = sdk.MerkleTree.fromLeaves([note.commitment()]);
+  const proof = tree.proof(0);
+  const withdrawal = new sdk.Withdrawal(pool, note, '0x0000000000000000000000000000000000000022');
   let proven;
   await bench('proving', { ...options('proving'), afterEach() {
-    // Consume the unsigned call and release its proof outside the timed operation.
-    if (proven) { proven.data(); proven.free(); proven = undefined; }
-  } }, () => { proven = withdrawal.prove(proof, artifacts); }).run({ iterations, time: 0, warmup: false });
+    proven?.data(); proven = undefined;
+  } }, () => { proven = withdrawal.prove(proof, artifacts); }).run({ ...runOptions, iterations: 3 });
 });
 
 for (const batchSize of [1, 128]) {
@@ -62,7 +58,7 @@ for (const batchSize of [1, 128]) {
     await bench(`merkle-insert-${batchSize}`, {
       ...options(`merkle-insert-${batchSize}`),
       beforeEach() { current = sdk.MerkleTree.fromLeaves(leaves); },
-      afterEach() { current.root(); current.free(); current = undefined; },
-    }, () => { current.splice(1024, batch); }).run({ iterations, time: 0, warmup: false });
+      afterEach() { current.root(); current = undefined; },
+    }, () => { current.splice(1024, batch); }).run(runOptions);
   });
 }

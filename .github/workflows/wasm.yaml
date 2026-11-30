@@ -68,11 +68,13 @@ jobs:
           --target wasm32-unknown-unknown --target-dir crates/target
 
       - name: Generate Node bindings
+        if: matrix.name == 'Railgun'
         run: >-
           nix develop .#ci --command wasm-bindgen crates/target/wasm32-unknown-unknown/${{ matrix.profile }}/${{ matrix.artifact }}.wasm
           --target nodejs --out-dir crates/target/${{ matrix.output }}-node
 
       - name: Generate browser bindings
+        if: matrix.name == 'Railgun'
         run: >-
           nix develop .#ci --command wasm-bindgen crates/target/wasm32-unknown-unknown/${{ matrix.profile }}/${{ matrix.artifact }}.wasm
           --target web --out-dir crates/target/${{ matrix.output }}-web
@@ -81,17 +83,6 @@ jobs:
         if: matrix.name == 'Railgun'
         run: node crates/railgun/wasm/tests/node-smoke.cjs
 
-      - name: Install Tornado benchmark dependencies
-        if: matrix.name == 'Tornado'
-        run: nix develop .#ci --command npm ci --prefix crates/tornadocash/wasm/benches/js
-
-      - name: Install Chromium for Tornado benchmarks
-        if: matrix.name == 'Tornado'
-        working-directory: crates/tornadocash/wasm/benches/js
-        run: nix develop "$GITHUB_WORKSPACE#ci" --command npx playwright install --with-deps chromium
-
       - name: Benchmark Tornado Node and browser bindings
         if: matrix.name == 'Tornado'
-        env:
-          KOHAKU_BENCH_SMOKE: "1"
-        run: nix develop .#ci --command npm run bench --prefix crates/tornadocash/wasm/benches/js
+        run: nix develop .#ci --command just --justfile crates/tornadocash/wasm/justfile chromium bench

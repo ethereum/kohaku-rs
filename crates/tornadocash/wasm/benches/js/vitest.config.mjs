@@ -5,7 +5,6 @@ import { playwright } from '@vitest/browser-playwright';
 const root = import.meta.dirname;
 const target = resolve(root, '../../../../target');
 const assets = resolve(root, 'generated');
-const smoke = process.env.KOHAKU_BENCH_SMOKE === '1';
 
 export default defineConfig({
   root,
@@ -16,7 +15,6 @@ export default defineConfig({
     maxWorkers: 1,
     testTimeout: 120000,
     provide: {
-      smoke,
       nodeBindingsFile: resolve(target, 'tornadocash-wasm-node/kohaku_tornadocash_wasm.js'),
       artifactFile: resolve(assets, 'artifacts.bin'),
       resultPath: 'results/${projectName}',
