@@ -9,6 +9,8 @@ use crate::{
     smart_account::{Call, SmartAccountError},
 };
 
+const DELEGATION_PREFIX: [u8; 3] = [0xef, 0x01, 0x00];
+
 /// Reads `sender`'s key-0 nonce from `entry_point`.
 pub async fn entry_point_nonce<P: Provider>(
     provider: &P,
@@ -40,4 +42,22 @@ pub fn encode_execute_batch(calls: &[Call]) -> Bytes {
     BaseAccount::executeBatchCall::new((calls,))
         .abi_encode()
         .into()
+}
+
+/// Returns the EOA `account`'s authorization address.
+///
+/// Returns None if `account` is not 7702-delegated.
+pub async fn account_authorization<P: Provider>(
+    provider: &P,
+    address: Address,
+) -> Result<Option<Address>, SmartAccountError> {
+    let code = provider.get_code_at(address).await?;
+
+    if code.len() == DELEGATION_PREFIX.len() + Address::len_bytes()
+        && code.starts_with(&DELEGATION_PREFIX)
+    {
+        Ok(Some(Address::from_slice(&code[DELEGATION_PREFIX.len()..])))
+    } else {
+        Ok(None)
+    }
 }

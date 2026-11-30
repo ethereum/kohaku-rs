@@ -11,7 +11,7 @@ use crate::{
     entry_point::{ENTRY_POINT_08, entry_point_08_domain},
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
-        shared::{encode_execute_batch, entry_point_nonce},
+        shared::{account_authorization, encode_execute_batch, entry_point_nonce},
     },
 };
 
@@ -67,8 +67,14 @@ impl<P: Provider> SmartAccount for Simple7702Account<P> {
     }
 
     async fn init(&self) -> Result<AccountInit, SmartAccountError> {
-        let nonce = self.provider.get_transaction_count(self.owner).await?;
+        let code = self.provider.get_code_at(self.owner).await?;
+        let auth_address = account_authorization(&self.provider, self.owner).await?;
 
+        if auth_address == Some(self.implementation) {
+            return Ok(AccountInit::None);
+        }
+
+        let nonce = self.provider.get_transaction_count(self.owner).await?;
         Ok(AccountInit::Eip7702(Authorization {
             chain_id: U256::from(self.chain_id),
             address: self.implementation,
