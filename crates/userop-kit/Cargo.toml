@@ -25,7 +25,6 @@ alloy = { workspace = true, features = [
     "sol-types",
 ] }
 alloy-sol-types = { workspace = true, features = ["eip712-serde"] }
-anyhow = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }

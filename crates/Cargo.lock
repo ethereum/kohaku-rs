@@ -5673,7 +5673,6 @@ version = "0.0.1"
 dependencies = [
  "alloy",
  "alloy-sol-types",
- "anyhow",
  "async-trait",
  "cfg_aliases",
  "getrandom 0.2.17",
