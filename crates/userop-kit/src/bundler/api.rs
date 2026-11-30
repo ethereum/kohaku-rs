@@ -1,4 +1,5 @@
 use alloy::{
+    primitives::B256,
     providers::Provider,
     rpc::types::state::StateOverride,
     transports::{TransportError, TransportResult},
@@ -9,7 +10,7 @@ use crate::{
     signable_user_operation::SignableUserOperation,
     signed_user_operation::SignedUserOperation,
     smart_account::{SmartAccount, SmartAccountError},
-    user_operation::{UserOperationGasLimits, UserOperationHash, UserOperationReceipt},
+    user_operation::{UserOperationGasLimits, UserOperationReceipt},
     user_operation_request::UserOperationRequest,
 };
 
@@ -58,7 +59,7 @@ pub trait BundlerApi: Send + Sync {
 
     async fn get_user_operation_receipt(
         &self,
-        hash: UserOperationHash,
+        hash: B256,
     ) -> TransportResult<Option<UserOperationReceipt>>;
 }
 
@@ -96,10 +97,7 @@ impl<P: Provider> BundlerApi for P {
     ) -> TransportResult<PendingUserOperation> {
         let hash = self
             .client()
-            .request(
-                "eth_sendUserOperation",
-                (op.user_op.clone(), op.entry_point),
-            )
+            .request("eth_sendUserOperation", (op.user_op(), op.entry_point()))
             .await?;
 
         Ok(PendingUserOperation::new(self.root().clone(), hash))
@@ -107,7 +105,7 @@ impl<P: Provider> BundlerApi for P {
 
     async fn get_user_operation_receipt(
         &self,
-        hash: UserOperationHash,
+        hash: B256,
     ) -> TransportResult<Option<UserOperationReceipt>> {
         self.client()
             .request("eth_getUserOperationReceipt", (hash,))
