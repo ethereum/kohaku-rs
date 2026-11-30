@@ -1,6 +1,7 @@
-use alloy::primitives::{Address, Bytes};
-#[cfg(feature = "bundler")]
-use alloy::rpc::types::state::StateOverride;
+use alloy::{
+    primitives::{Address, Bytes},
+    rpc::types::state::StateOverride,
+};
 
 use crate::{smart_account::Call, user_operation::UserOperationGasLimits};
 
@@ -18,7 +19,6 @@ pub struct UserOperationRequest<C = Call> {
     /// Placeholder signature for gas estimation. The account's stub signature when `None`.
     pub stub_signature: Option<Bytes>,
     /// State override applied only while estimating gas limits.
-    #[cfg(feature = "bundler")]
     pub state_override: Option<StateOverride>,
 }
 
