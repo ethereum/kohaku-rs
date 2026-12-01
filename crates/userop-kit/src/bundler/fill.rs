@@ -41,7 +41,7 @@ pub async fn fill_user_operation<S: SmartAccount + ?Sized>(
     Ok(SignableUserOperation::new(
         user_op,
         account.entry_point(),
-        account.domain(),
+        account.chain_id(),
     ))
 }
 

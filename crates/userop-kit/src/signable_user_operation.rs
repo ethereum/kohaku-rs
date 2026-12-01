@@ -7,6 +7,7 @@ use alloy::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    entry_point::entry_point_domain,
     signed_user_operation::SignedUserOperation,
     user_operation::{Eip7702Auth, PackedUserOperation, UserOperation},
 };
@@ -17,7 +18,7 @@ use crate::{
 pub struct SignableUserOperation {
     pub user_op: UserOperation,
     entry_point: Address,
-    domain: Eip712Domain,
+    chain_id: u64,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -37,12 +38,12 @@ impl SignableUserOperation {
     pub fn new(
         user_op: UserOperation,
         entry_point: Address,
-        domain: Eip712Domain,
+        chain_id: u64,
     ) -> SignableUserOperation {
         SignableUserOperation {
             user_op,
             entry_point,
-            domain,
+            chain_id,
         }
     }
 
@@ -53,14 +54,14 @@ impl SignableUserOperation {
 
     /// Computes the EIP-712 signing hash for this `UserOperation`.
     pub fn signing_hash(&self) -> B256 {
-        PackedUserOperation::from(&self.user_op).eip712_signing_hash(&self.domain)
+        PackedUserOperation::from(&self.user_op).eip712_signing_hash(&self.domain())
     }
 
     /// Returns the EIP-712 payload for external `UserOperation` signing.
     pub fn typed_data(&self) -> TypedData {
         TypedData::from_struct(
             &PackedUserOperation::from(&self.user_op),
-            Some(self.domain.clone()),
+            Some(self.domain()),
         )
     }
 
@@ -90,7 +91,7 @@ impl SignableUserOperation {
         Ok(SignedUserOperation::new(
             user_op,
             self.entry_point,
-            &self.domain,
+            self.chain_id,
         ))
     }
 
@@ -119,8 +120,12 @@ impl SignableUserOperation {
         Ok(SignedUserOperation::new(
             self.user_op,
             self.entry_point,
-            &self.domain,
+            self.chain_id,
         ))
+    }
+
+    fn domain(&self) -> Eip712Domain {
+        entry_point_domain(self.entry_point, self.chain_id)
     }
 }
 
@@ -132,7 +137,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::entry_point::{ENTRY_POINT_08, entry_point_08_domain};
+    use crate::entry_point::ENTRY_POINT_08;
 
     #[test]
     fn test_pack() {
@@ -276,7 +281,7 @@ mod tests {
                 authorization: Default::default(),
             },
             entry_point: ENTRY_POINT_08,
-            domain: entry_point_08_domain(1),
+            chain_id: 1,
         }
     }
 }

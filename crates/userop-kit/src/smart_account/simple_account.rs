@@ -4,11 +4,11 @@ use alloy::{
     primitives::{Address, Bytes, U256},
     providers::Provider,
 };
-use alloy_sol_types::{Eip712Domain, SolCall};
+use alloy_sol_types::SolCall;
 
 use crate::{
     abis::simple_account_factory::SimpleAccountFactory,
-    entry_point::{ENTRY_POINT_08, entry_point_08_domain},
+    entry_point::ENTRY_POINT_08,
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
         shared::{encode_execute_batch, entry_point_nonce},
@@ -79,8 +79,8 @@ impl<P: Provider> SmartAccount for SimpleAccount<P> {
         ENTRY_POINT_08
     }
 
-    fn domain(&self) -> Eip712Domain {
-        entry_point_08_domain(self.chain_id)
+    fn chain_id(&self) -> u64 {
+        self.chain_id
     }
 
     async fn nonce(&self) -> Result<U256, SmartAccountError> {

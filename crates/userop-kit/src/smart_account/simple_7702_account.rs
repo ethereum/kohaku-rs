@@ -5,10 +5,8 @@ use alloy::{
     providers::Provider,
     rpc::types::Authorization,
 };
-use alloy_sol_types::Eip712Domain;
-
 use crate::{
-    entry_point::{ENTRY_POINT_08, entry_point_08_domain},
+    entry_point::ENTRY_POINT_08,
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
         shared::{account_authorization, encode_execute_batch, entry_point_nonce},
@@ -54,8 +52,8 @@ impl<P: Provider> SmartAccount for Simple7702Account<P> {
         ENTRY_POINT_08
     }
 
-    fn domain(&self) -> Eip712Domain {
-        entry_point_08_domain(self.chain_id)
+    fn chain_id(&self) -> u64 {
+        self.chain_id
     }
 
     fn address(&self) -> Address {
