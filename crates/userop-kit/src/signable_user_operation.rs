@@ -27,8 +27,8 @@ pub enum SignableUserOperationError {
     Signer(#[from] alloy::signers::Error),
     #[error("Signature Error: {0}")]
     Signature(#[from] alloy::primitives::SignatureError),
-    #[error("Unassigned")]
-    Unassigned,
+    #[error("EIP-7702 authorization is not signed")]
+    UnsignedAuthorization,
     #[error("Signature does not match owner {0}")]
     SignatureOwnerMissmatch(Address),
 }
@@ -111,7 +111,7 @@ impl SignableUserOperation {
         }
 
         if matches!(self.user_op.authorization, Eip7702Auth::Unsigned(_)) {
-            return Err(SignableUserOperationError::Unassigned);
+            return Err(SignableUserOperationError::UnsignedAuthorization);
         }
 
         self.user_op.signature = signature.as_bytes().into();
@@ -203,13 +203,10 @@ mod tests {
         let operation = test_user_operation();
         let signature = owner().sign_hash_sync(&operation.signing_hash()).unwrap();
 
-        let error = operation.into_signed(Address::ZERO, signature).unwrap_err();
-
-        assert!(
-            error
-                .to_string()
-                .contains("does not match the selected owner")
-        );
+        assert!(matches!(
+            operation.into_signed(Address::ZERO, signature).unwrap_err(),
+            SignableUserOperationError::SignatureOwnerMissmatch(Address::ZERO)
+        ))
     }
 
     #[test]
@@ -223,15 +220,12 @@ mod tests {
         let owner = owner();
         let signature = owner.sign_hash_sync(&operation.signing_hash()).unwrap();
 
-        let error = operation
-            .into_signed(owner.address(), signature)
-            .unwrap_err();
-
-        assert!(
-            error
-                .to_string()
-                .contains("authorization is still unsigned")
-        );
+        assert!(matches!(
+            operation
+                .into_signed(owner.address(), signature)
+                .unwrap_err(),
+            SignableUserOperationError::UnsignedAuthorization,
+        ));
     }
 
     #[test]

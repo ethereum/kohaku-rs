@@ -103,6 +103,7 @@ mod tests {
         let implementation = Address::repeat_byte(0x77);
         let account =
             Simple7702Account::new(provider, Address::repeat_byte(0x44), implementation, 1);
+        mock.push_success(&Bytes::new());
         mock.push_success(&"0x9");
 
         let AccountInit::Eip7702(auth) = account.init().await.unwrap() else {
@@ -111,5 +112,23 @@ mod tests {
 
         assert_eq!(auth.address, implementation);
         assert_eq!(auth.nonce, 9);
+    }
+
+    #[tokio::test]
+    async fn init_already_delegated() {
+        let mock = Asserter::new();
+        let provider = ProviderBuilder::new().connect_mocked_client(mock.clone());
+        let implementation = Address::repeat_byte(0x77);
+        let account =
+            Simple7702Account::new(provider, Address::repeat_byte(0x44), implementation, 1);
+
+        let code: Bytes = [&[0xef, 0x01, 0x00], implementation.as_slice()]
+            .concat()
+            .into();
+        mock.push_success(&code);
+
+        let init = account.init().await.unwrap();
+
+        assert!(matches!(init, AccountInit::None));
     }
 }
