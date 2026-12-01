@@ -23,7 +23,7 @@ Supports EIP-7702 delegation, existing smart accounts, and factory deployment.
 #     factory: Address,
 #     owner: Address,
 #     call: Call,
-# ) -> anyhow::Result<()> {
+# ) -> Result<(), Box<dyn std::error::Error>> {
 let account = SimpleAccount::from_factory(provider, factory, owner, U256::ZERO, 1).await?;
 let request = UserOperationRequest::default()
     .with_calls([call])

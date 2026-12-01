@@ -32,7 +32,7 @@ pub trait MaybeSend {}
 impl<T: ?Sized> MaybeSend for T {}
 
 /// Initialization required before an account can execute its UserOperation.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AccountInit {
     /// Uses an existing account without deployment or delegation.
     None,

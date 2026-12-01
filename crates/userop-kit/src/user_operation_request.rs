@@ -68,7 +68,6 @@ impl<C> UserOperationRequest<C> {
     }
 
     /// Sets a state override applied only while estimating gas limits.
-    #[cfg(feature = "bundler")]
     #[must_use]
     pub fn with_state_override(mut self, state_override: StateOverride) -> Self {
         self.state_override = Some(state_override);
@@ -85,7 +84,6 @@ impl<C> Default for UserOperationRequest<C> {
             max_fee_per_gas: 0,
             max_priority_fee_per_gas: 0,
             stub_signature: None,
-            #[cfg(feature = "bundler")]
             state_override: None,
         }
     }
