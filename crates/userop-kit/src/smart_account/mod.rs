@@ -4,7 +4,6 @@ use alloy::{
     primitives::{Address, Bytes, U256, bytes},
     rpc::types::Authorization,
 };
-use alloy_sol_types::Eip712Domain;
 use serde::{Deserialize, Serialize};
 
 mod shared;
@@ -74,8 +73,8 @@ pub trait SmartAccount: MaybeSend {
     /// Returns the account's ERC-4337 EntryPoint address.
     fn entry_point(&self) -> Address;
 
-    /// Returns the EIP-712 domain used to sign UserOperations.
-    fn domain(&self) -> Eip712Domain;
+    /// Returns the chain ID UserOperations are signed for.
+    fn chain_id(&self) -> u64;
 
     /// Reads the account's EntryPoint nonce.
     ///

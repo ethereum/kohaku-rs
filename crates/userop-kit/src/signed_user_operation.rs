@@ -1,11 +1,13 @@
 use alloy::{
-    dyn_abi::Eip712Domain,
     primitives::{Address, B256},
     sol_types::SolStruct,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::user_operation::{PackedUserOperation, UserOperation};
+use crate::{
+    entry_point::entry_point_domain,
+    user_operation::{PackedUserOperation, UserOperation},
+};
 
 /// A signed 4337 UserOperation with an optional signed 7702 Authorization
 /// ready to be sent to a bundler.
@@ -20,9 +22,10 @@ pub struct SignedUserOperation {
 }
 
 impl SignedUserOperation {
-    /// Wraps a signed `user_op` hashed under its EntryPoint's EIP-712 `domain`.
-    pub fn new(user_op: UserOperation, entry_point: Address, domain: &Eip712Domain) -> Self {
-        let hash = PackedUserOperation::from(&user_op).eip712_signing_hash(domain);
+    /// Wraps a signed `user_op` hashed under `entry_point`'s EIP-712 domain on `chain_id`.
+    pub fn new(user_op: UserOperation, entry_point: Address, chain_id: u64) -> Self {
+        let domain = entry_point_domain(entry_point, chain_id);
+        let hash = PackedUserOperation::from(&user_op).eip712_signing_hash(&domain);
 
         Self {
             user_op,
