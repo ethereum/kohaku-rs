@@ -31,7 +31,7 @@ pub enum SignableUserOperationError {
     #[error("EIP-7702 authorization is not signed")]
     UnsignedAuthorization,
     #[error("Signature does not match owner {0}")]
-    SignatureOwnerMissmatch(Address),
+    SignatureOwnerMismatch(Address),
 }
 
 impl SignableUserOperation {
@@ -108,7 +108,7 @@ impl SignableUserOperation {
         signature: Signature,
     ) -> Result<SignedUserOperation, SignableUserOperationError> {
         if signature.recover_address_from_prehash(&self.signing_hash())? != owner {
-            return Err(SignableUserOperationError::SignatureOwnerMissmatch(owner));
+            return Err(SignableUserOperationError::SignatureOwnerMismatch(owner));
         }
 
         if matches!(self.user_op.authorization, Eip7702Auth::Unsigned(_)) {
@@ -210,7 +210,7 @@ mod tests {
 
         assert!(matches!(
             operation.into_signed(Address::ZERO, signature).unwrap_err(),
-            SignableUserOperationError::SignatureOwnerMissmatch(Address::ZERO)
+            SignableUserOperationError::SignatureOwnerMismatch(Address::ZERO)
         ))
     }
 
