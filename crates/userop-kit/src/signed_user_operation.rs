@@ -18,26 +18,24 @@ use crate::{
 pub struct SignedUserOperation {
     user_op: UserOperation,
     entry_point: Address,
-    hash: B256,
+    chain_id: u64,
 }
 
 impl SignedUserOperation {
     /// Wraps a signed `user_op` hashed under `entry_point`'s EIP-712 domain on `chain_id`.
     pub fn new(user_op: UserOperation, entry_point: Address, chain_id: u64) -> Self {
-        let domain = entry_point_domain(entry_point, chain_id);
-        let hash = PackedUserOperation::from(&user_op).eip712_signing_hash(&domain);
-
         Self {
             user_op,
             entry_point,
-            hash,
+            chain_id,
         }
     }
 
     /// The hash for this `UserOperation`.
     #[must_use]
     pub fn hash(&self) -> B256 {
-        self.hash
+        let domain = entry_point_domain(self.entry_point, self.chain_id);
+        PackedUserOperation::from(&self.user_op).eip712_signing_hash(&domain)
     }
 
     /// The EntryPoint for this `UserOperation`.
