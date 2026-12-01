@@ -1,10 +1,6 @@
 import { inject, test } from 'vitest';
 import { loadSdk, loadArtifactBytes } from '#runtime';
 
-// Run `just bench` from the wasm crate; `just chromium` installs the browser.
-// Warm up once, then collect 10 samples (3 for proving), in both local and CI runs.
-// Setup and result consumption are untimed. Cold start reinitializes bindings/WASM
-// with local caches; artifact loading measures deserialization of prepared bytes.
 const runOptions = {
   iterations: 10, time: 0,
   warmup: true, warmupIterations: 1, warmupTime: 0,
