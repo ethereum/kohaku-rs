@@ -7,6 +7,7 @@ use crate::{smart_account::Call, user_operation::UserOperationGasLimits};
 
 /// A UserOperation to be prepared for a smart account.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct UserOperationRequest<C = Call> {
     /// Calls the account executes, encoded with its execution ABI.
     pub calls: Vec<C>,
