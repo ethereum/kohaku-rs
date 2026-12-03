@@ -17,9 +17,7 @@ use crate::{
     user_operation_request::UserOperationRequest,
 };
 
-/// ERC-4337 bundler methods (ERC-7769).
-///
-/// Only available on providers connected to a bundler.
+/// ERC-4337 bundler (ERC-7769).
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
 pub trait Bundler: Clone + Send + Sync {
@@ -27,6 +25,8 @@ pub trait Bundler: Clone + Send + Sync {
     fn root(&self) -> &RootProvider;
 
     /// Fees this bundler accepts for user operations.
+    ///
+    /// Bundlers generally have specific fee requirements, so implementations should ensure
     async fn get_user_operation_fees(&self) -> TransportResult<Eip1559Estimation>;
 
     /// Prepares a `UserOperationRequest` for signing.
@@ -99,8 +99,4 @@ pub enum PrepareUserOperationError {
     SmartAccount(#[from] SmartAccountError),
     #[error("Transport error: {0}")]
     Transport(#[from] TransportError),
-    #[error("Missing max_fee_per_gas")]
-    MissingMaxFeePerGas,
-    #[error("Missing max_priority_fee_per_gas")]
-    MissingMaxPriorityFeePerGas,
 }
