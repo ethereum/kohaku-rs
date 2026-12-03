@@ -31,25 +31,14 @@ pub trait Bundler: Clone + Send + Sync {
 
     /// Prepares a `UserOperationRequest` for signing.
     ///
-    /// Attempts to fill in missing fields and estimate gas limits if they are not
-    /// provided. Preparing with a generic `BundlerApi` will not fill missing gas
-    /// fees because those are specific to the provider.
+    /// Fills any missing gas fees, limits, and nonce. Returns a `SignableUserOperation` ready for
+    /// signing.
     async fn prepare_user_operation<S: SmartAccount>(
         &self,
         account: &S,
-        mut request: UserOperationRequest<S::Call>,
+        request: UserOperationRequest<S::Call>,
     ) -> Result<SignableUserOperation, PrepareUserOperationError> {
-        let estimate = request.gas_limits.is_none();
-        let state_override = request.state_override.take();
-        let mut op = fill_user_operation(account, request).await?;
-        if estimate {
-            let gas_limits = self
-                .estimate_user_operation_gas(&op, state_override.as_ref())
-                .await?;
-            op.user_op.set_gas_limits(gas_limits);
-        }
-
-        Ok(op)
+        Ok(fill_user_operation(self, account, request).await?)
     }
 
     async fn estimate_user_operation_gas(

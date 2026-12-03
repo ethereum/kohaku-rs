@@ -48,7 +48,8 @@ impl<P: Provider> Pimlico<P> {
     }
 }
 
-#[async_trait::async_trait]
+#[cfg_attr(native, async_trait::async_trait)]
+#[cfg_attr(wasm, async_trait::async_trait(?Send))]
 impl<P: Provider + Clone> Bundler for Pimlico<P> {
     fn root(&self) -> &alloy::providers::RootProvider {
         self.client.root()
