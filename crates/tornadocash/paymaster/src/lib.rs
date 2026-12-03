@@ -21,6 +21,9 @@ use crate::abis::{TornadoPaymaster, TornadoPaymasterData};
 
 mod abis;
 
+/// Safety margin added to the quoted fee, in basis points.
+const FEE_BUFFER_BPS: u128 = 100;
+
 /// Arbitrary mocked address a pool's verifier is moved to during gas estimation.
 const SHADOW_VERIFIER: Address = address!("0x00000000000000000000000000004b6f68616b75");
 
@@ -109,7 +112,8 @@ impl<B: Bundler> TornadoPaymasterExt for B {
             .await?;
 
         let max_cost = U256::from(op.user_op.total_gas_limit()) * U256::from(fees.max_fee_per_gas);
-        let fee = quote_in_fee_token(provider, pool, paymaster, max_cost).await?;
+        let cost = quote_in_fee_token(provider, pool, paymaster, max_cost).await?;
+        let fee = cost + cost * U256::from(FEE_BUFFER_BPS) / U256::from(10_000);
         if fee > denomination {
             return Err(PaymasterError::InsufficientDenomination {
                 required: fee,
