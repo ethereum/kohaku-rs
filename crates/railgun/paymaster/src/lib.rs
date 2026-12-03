@@ -466,9 +466,7 @@ impl<'a> RailgunUserOps<'a> {
             });
             let overrides =
                 verifier_state_override(self.wallet.chain().railgun_smart_wallet, circuits);
-            let limits = bundler
-                .estimate_gas(&dummy, Some(&overrides))
-                .await?;
+            let limits = bundler.estimate_gas(&dummy, Some(&overrides)).await?;
             let fees = bundler.gas_price().await?;
             fee = total_gas_limit(&limits) * fees.max_fee_per_gas;
             estimate = Some(UserOpGas { limits, fees });
@@ -564,7 +562,7 @@ impl<'a> RailgunUserOps<'a> {
             .with_gas_limits(gas.limits)
             .with_max_fee_per_gas(gas.fees.max_fee_per_gas)
             .with_max_priority_fee_per_gas(gas.fees.max_priority_fee_per_gas);
-        Ok(bundler.prepare_user_operation(sender, request).await?)
+        Ok(bundler.prepare(sender, request).await?)
     }
 
     /// Build spends into a `UserOperation` for a compatible delegated or deployed account.
@@ -637,7 +635,7 @@ impl<'a> RailgunUserOps<'a> {
                 .with_paymaster(privacy_paymaster, Bytes::from(paymaster_data))
                 .with_max_fee_per_gas(0)
                 .with_max_priority_fee_per_gas(0);
-            let mut signable = bundler.prepare_user_operation(sender, request).await?;
+            let mut signable = bundler.prepare(sender, request).await?;
 
             //? Set after estimation, or the bundler's placeholder gas pushes max cost past the fee.
             signable.user_op.max_fee_per_gas = fees.max_fee_per_gas;

@@ -103,7 +103,7 @@ impl<B: Bundler> TornadoPaymasterExt for B {
         let placeholder_data =
             placeholder_paymaster_data(&withdrawal, paymaster, placeholder_fee, merkle_proof);
         let mut op = self
-            .prepare_user_operation(
+            .prepare(
                 account,
                 request
                     .with_paymaster(paymaster, placeholder_data)

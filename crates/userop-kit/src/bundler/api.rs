@@ -33,7 +33,7 @@ pub trait Bundler: Clone + Send + Sync {
     ///
     /// Fills any missing gas fees, limits, and nonce. Returns a `SignableUserOperation` ready for
     /// signing.
-    async fn prepare_user_operation<S: SmartAccount>(
+    async fn prepare<S: SmartAccount>(
         &self,
         account: &S,
         request: UserOperationRequest<S::Call>,
@@ -81,10 +81,7 @@ pub trait Bundler: Clone + Send + Sync {
         Ok(PendingUserOperation::new(self.root().clone(), hash))
     }
 
-    async fn receipt(
-        &self,
-        hash: B256,
-    ) -> TransportResult<Option<UserOperationReceipt>> {
+    async fn receipt(&self, hash: B256) -> TransportResult<Option<UserOperationReceipt>> {
         self.root()
             .raw_request(Cow::Borrowed("eth_getUserOperationReceipt"), (hash,))
             .await
