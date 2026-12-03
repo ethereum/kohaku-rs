@@ -30,6 +30,7 @@ pub struct PimlicoGasPrice {
     pub fast: Eip1559Estimation,
 }
 
+/// Pimlico bundler speed options.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PimlicoSpeed {
     Slow,
@@ -45,11 +46,13 @@ impl Pimlico {
         }
     }
 
+    /// Sets the speed option for this instance.
     pub fn with_speed(mut self, speed: PimlicoSpeed) -> Self {
         self.speed = speed;
         self
     }
 
+    /// Fetches the current gas prices from Pimlico's bundler.
     pub async fn gas_prices(&self) -> TransportResult<PimlicoGasPrice> {
         self.client
             .raw_request(
