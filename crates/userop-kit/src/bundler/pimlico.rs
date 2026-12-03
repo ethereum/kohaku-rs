@@ -3,7 +3,9 @@
 use std::borrow::Cow;
 
 use alloy::{
-    eips::eip1559::Eip1559Estimation, providers::Provider, rpc::client::NoParams,
+    eips::eip1559::Eip1559Estimation,
+    providers::{Provider, RootProvider},
+    rpc::client::NoParams,
     transports::TransportResult,
 };
 use serde::Deserialize;
@@ -11,8 +13,8 @@ use serde::Deserialize;
 use crate::bundler::Bundler;
 
 #[derive(Debug, Clone)]
-pub struct Pimlico<P: Provider> {
-    client: P,
+pub struct Pimlico {
+    client: RootProvider,
     speed: PimlicoSpeed,
 }
 
@@ -31,8 +33,8 @@ pub enum PimlicoSpeed {
     Fast,
 }
 
-impl<P: Provider> Pimlico<P> {
-    pub fn new(client: P) -> Self {
+impl Pimlico {
+    pub fn new(client: RootProvider) -> Self {
         Self {
             client,
             speed: PimlicoSpeed::Standard,
@@ -56,8 +58,8 @@ impl<P: Provider> Pimlico<P> {
 
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
-impl<P: Provider + Clone> Bundler for Pimlico<P> {
-    fn root(&self) -> &alloy::providers::RootProvider {
+impl Bundler for Pimlico {
+    fn root(&self) -> &RootProvider {
         self.client.root()
     }
 
