@@ -5,6 +5,6 @@ mod fill;
 mod pending;
 mod pimlico;
 
-pub use api::{BundlerApi, PrepareUserOperationError};
+pub use api::{Bundler, PrepareUserOperationError};
 pub use pending::{PendingUserOperation, PendingUserOperationError};
-pub use pimlico::{PimlicoApi, PimlicoGasPrice};
+pub use pimlico::{Pimlico, PimlicoGasPrice, PimlicoSpeed};

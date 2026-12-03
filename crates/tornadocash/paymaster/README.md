@@ -23,12 +23,13 @@ Supports sponsoring 4337 `UserOps` with Tornado Cash notes. Uses the [`privacy-p
 # use kohaku_tornadocash_circuit::CircuitArtifacts;
 # use kohaku_tornadocash_paymaster::TornadoPaymasterExt;
 # use kohaku_userop_kit::{
-#     bundler::BundlerApi,
+#     bundler::Bundler,
 #     smart_account::{SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account},
 # };
 #
 # async fn example(
 #     provider: DynProvider,
+#     bundler: impl Bundler,
 #     tree: &MerkleTree,
 #     artifacts: &CircuitArtifacts,
 #     pool: Pool,
@@ -36,7 +37,6 @@ Supports sponsoring 4337 `UserOps` with Tornado Cash notes. Uses the [`privacy-p
 #     rng: &mut impl rand::CryptoRng,
 # ) -> Result<(), Box<dyn std::error::Error>> {
 let owner = PrivateKeySigner::random();
-let bundler = RootProvider::new_http("https://bundler.pimlico.com".parse()?);
 
 let smart_account = Simple7702Account::new(
     provider.clone(),

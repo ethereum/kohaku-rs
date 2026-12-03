@@ -14,13 +14,13 @@ Supports EIP-7702 delegation, existing smart accounts, and factory deployment.
 # };
 # use kohaku_userop_kit::{
 #     UserOperationRequest,
-#     bundler::BundlerApi,
+#     bundler::Bundler,
 #     smart_account::{Call, SimpleAccount},
 # };
 #
 # async fn example(
 #     provider: DynProvider,
-#     bundler: RootProvider,
+#     bundler: impl Bundler,
 #     factory: Address,
 #     owner: Address,
 #     signer: impl Signer,
@@ -33,9 +33,7 @@ let request = UserOperationRequest::default()
     .with_max_priority_fee_per_gas(1_000_000_000);
 
 let operation = bundler.prepare_user_operation(&account, request).await?;
-
 let signed = operation.sign(&signer).await?;
-
 let receipt = bundler.send_user_operation(&signed).await?.get_receipt().await?;
 
 # let _ = payload;

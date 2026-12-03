@@ -23,7 +23,7 @@ use kohaku_railgun::{
 };
 use kohaku_userop_kit::{
     SignableUserOperation, UserOperationGasLimits, UserOperationRequest,
-    bundler::{BundlerApi, PimlicoApi, PrepareUserOperationError},
+    bundler::{Bundler, PrepareUserOperationError},
     smart_account::SmartAccount,
 };
 use rand::CryptoRng;
@@ -302,10 +302,7 @@ impl<'a> RailgunUserOps<'a> {
     /// bundler is asked for its own estimate. If either exceeds a limit the call fails before
     /// anything is sent: that costs a second signature, never funds.
     #[allow(clippy::too_many_arguments)]
-    pub async fn prepare_userop_single_proof<
-        S: SmartAccount,
-        B: BundlerApi + PimlicoApi + ?Sized,
-    >(
+    pub async fn prepare_userop_single_proof<S: SmartAccount, B: Bundler + ?Sized>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -418,7 +415,7 @@ impl<'a> RailgunUserOps<'a> {
     ///
     /// Panics only if the fixed two-round estimation loop does not run.
     #[allow(clippy::too_many_arguments)]
-    pub async fn simulate_gas_limits<S: SmartAccount, B: BundlerApi + PimlicoApi + ?Sized>(
+    pub async fn simulate_gas_limits<S: SmartAccount, B: Bundler + ?Sized>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -467,7 +464,7 @@ impl<'a> RailgunUserOps<'a> {
             let limits = bundler
                 .estimate_user_operation_gas(&dummy, Some(&overrides))
                 .await?;
-            let fees = bundler.get_user_operation_gas_price().await?.slow;
+            let fees = bundler.get_user_operation_fees().await?;
             fee = total_gas_limit(&limits) * fees.max_fee_per_gas;
             estimate = Some(UserOpGas { limits, fees });
         }
@@ -478,7 +475,7 @@ impl<'a> RailgunUserOps<'a> {
     /// ([`Self::prepare_userop_single_proof`]): one spending signature, no iterative re-proving.
     /// Falls back to nothing: if the estimate fails, the error is returned and nothing is signed.
     #[allow(clippy::too_many_arguments)]
-    pub async fn prepare_userop_single<S: SmartAccount, B: BundlerApi + PimlicoApi + ?Sized>(
+    pub async fn prepare_userop_single<S: SmartAccount, B: Bundler + ?Sized>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -574,7 +571,7 @@ impl<'a> RailgunUserOps<'a> {
     /// `fee_payer` is the signer that will authorize the fee note transfer to the bundler's
     /// address for the estimated fee amount in `fee_token`.
     #[allow(clippy::too_many_arguments)]
-    pub async fn prepare_userop<S: SmartAccount, B: BundlerApi + PimlicoApi + ?Sized>(
+    pub async fn prepare_userop<S: SmartAccount, B: Bundler + ?Sized>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -631,7 +628,7 @@ impl<'a> RailgunUserOps<'a> {
             );
 
             // Construct UserOperation, estimating its gas before the fees are set.
-            let fees = bundler.get_user_operation_gas_price().await?.slow;
+            let fees = bundler.get_user_operation_fees().await?;
             let request = UserOperationRequest::default()
                 .with_calls(calldata.iter().cloned())
                 .with_paymaster(privacy_paymaster, Bytes::from(paymaster_data));

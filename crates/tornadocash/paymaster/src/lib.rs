@@ -13,7 +13,7 @@ use kohaku_tornadocash_circuit::CircuitArtifacts;
 use kohaku_tornadocash_provider::TornadoProviderExt;
 use kohaku_userop_kit::{
     SignableUserOperation, UserOperationRequest,
-    bundler::{BundlerApi, PimlicoApi, PrepareUserOperationError},
+    bundler::{Bundler, PrepareUserOperationError},
     smart_account::SmartAccount,
 };
 
@@ -28,7 +28,7 @@ const SHADOW_VERIFIER: Address = address!("0x00000000000000000000000000004b6f686
 ///
 /// Tornadocash paymasters use a shielded note to pay for a `UserOp`'s gas. The remainder of the
 /// note is withdrawn to the recipient.
-pub trait TornadoPaymasterExt: BundlerApi + PimlicoApi {
+pub trait TornadoPaymasterExt: Bundler {
     /// Prepares an operation from `account` that withdraws `withdrawal`'s note.
     ///
     /// Gas is paid out of the note.
@@ -70,7 +70,7 @@ pub enum PaymasterError {
     Withdrawal(#[from] WithdrawalError),
 }
 
-impl<B: BundlerApi + PimlicoApi + ?Sized> TornadoPaymasterExt for B {
+impl<B: Bundler + ?Sized> TornadoPaymasterExt for B {
     #[tracing::instrument(skip_all)]
     async fn prepare_tornado_withdrawal<S, R>(
         &self,
@@ -89,7 +89,7 @@ impl<B: BundlerApi + PimlicoApi + ?Sized> TornadoPaymasterExt for B {
         let paymaster = paymaster_address(pool)?;
         let denomination = U256::from(pool.amount_wei);
 
-        let fees = self.get_user_operation_gas_price().await?.slow;
+        let fees = self.get_user_operation_fees().await?;
         let request = UserOperationRequest::<S::Call>::default()
             .with_max_fee_per_gas(fees.max_fee_per_gas)
             .with_max_priority_fee_per_gas(fees.max_priority_fee_per_gas);
