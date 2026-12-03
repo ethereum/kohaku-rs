@@ -5675,6 +5675,7 @@ dependencies = [
  "alloy-sol-types",
  "async-trait",
  "cfg_aliases",
+ "futures",
  "getrandom 0.2.17",
  "gloo-timers",
  "insta",
