@@ -21,7 +21,7 @@ use kohaku_railgun::{
 use kohaku_railgun_paymaster::RailgunUserOps;
 use kohaku_railgun_sync::RpcSyncer;
 use kohaku_userop_kit::{
-    bundler::BundlerApi,
+    bundler::Bundler,
     smart_account::{Call, SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account},
 };
 use tracing_subscriber::EnvFilter;

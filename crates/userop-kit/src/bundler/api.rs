@@ -1,6 +1,9 @@
+use std::borrow::Cow;
+
 use alloy::{
+    eips::eip1559::Eip1559Estimation,
     primitives::B256,
-    providers::Provider,
+    providers::{Provider, RootProvider},
     rpc::types::state::StateOverride,
     transports::{TransportError, TransportResult},
 };
@@ -19,7 +22,13 @@ use crate::{
 /// Only available on providers connected to a bundler.
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
-pub trait BundlerApi: Send + Sync {
+pub trait Bundler: Clone + Send + Sync {
+    /// Root provider for the bundler endpoint's transport.
+    fn root(&self) -> &RootProvider;
+
+    /// Fees this bundler accepts for user operations.
+    async fn get_user_operation_fees(&self) -> TransportResult<Eip1559Estimation>;
+
     /// Prepares a `UserOperationRequest` for signing.
     ///
     /// Attempts to fill in missing fields and estimate gas limits if they are not
@@ -47,42 +56,22 @@ pub trait BundlerApi: Send + Sync {
         &self,
         op: &SignableUserOperation,
         state_override: Option<&StateOverride>,
-    ) -> TransportResult<UserOperationGasLimits>;
-
-    async fn send_user_operation(
-        &self,
-        op: &SignedUserOperation,
-    ) -> TransportResult<PendingUserOperation>;
-
-    async fn get_user_operation_receipt(
-        &self,
-        hash: B256,
-    ) -> TransportResult<Option<UserOperationReceipt>>;
-}
-
-#[cfg_attr(native, async_trait::async_trait)]
-#[cfg_attr(wasm, async_trait::async_trait(?Send))]
-impl<P: Provider> BundlerApi for P {
-    async fn estimate_user_operation_gas(
-        &self,
-        op: &SignableUserOperation,
-        state_override: Option<&StateOverride>,
     ) -> TransportResult<UserOperationGasLimits> {
         //? The state override is an optional trailing param, so omit it rather
         //? than sending `null`.
         let Some(state_override) = state_override else {
             return self
-                .client()
-                .request(
-                    "eth_estimateUserOperationGas",
+                .root()
+                .raw_request(
+                    Cow::Borrowed("eth_estimateUserOperationGas"),
                     (op.user_op.clone(), op.entry_point()),
                 )
                 .await;
         };
 
-        self.client()
-            .request(
-                "eth_estimateUserOperationGas",
+        self.root()
+            .raw_request(
+                Cow::Borrowed("eth_estimateUserOperationGas"),
                 (op.user_op.clone(), op.entry_point(), state_override.clone()),
             )
             .await
@@ -93,8 +82,11 @@ impl<P: Provider> BundlerApi for P {
         op: &SignedUserOperation,
     ) -> TransportResult<PendingUserOperation> {
         let hash = self
-            .client()
-            .request("eth_sendUserOperation", (op.user_op(), op.entry_point()))
+            .root()
+            .raw_request(
+                Cow::Borrowed("eth_sendUserOperation"),
+                (op.user_op(), op.entry_point()),
+            )
             .await?;
 
         Ok(PendingUserOperation::new(self.root().clone(), hash))
@@ -104,8 +96,8 @@ impl<P: Provider> BundlerApi for P {
         &self,
         hash: B256,
     ) -> TransportResult<Option<UserOperationReceipt>> {
-        self.client()
-            .request("eth_getUserOperationReceipt", (hash,))
+        self.root()
+            .raw_request(Cow::Borrowed("eth_getUserOperationReceipt"), (hash,))
             .await
     }
 }

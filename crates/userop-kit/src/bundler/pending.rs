@@ -1,16 +1,18 @@
+use std::borrow::Cow;
+
 use alloy::{
     primitives::B256,
-    providers::RootProvider,
+    providers::{Provider, RootProvider},
     transports::{TransportError, TransportResult},
 };
 use web_time::{Duration, Instant};
 
-use crate::{bundler::BundlerApi, user_operation::UserOperationReceipt};
+use crate::user_operation::UserOperationReceipt;
 
 /// A submitted UserOperation awaiting inclusion.
 #[derive(Debug, Clone)]
 pub struct PendingUserOperation {
-    provider: RootProvider,
+    root: RootProvider,
     hash: B256,
     poll_interval: Duration,
     timeout: Duration,
@@ -26,9 +28,9 @@ pub enum PendingUserOperationError {
 }
 
 impl PendingUserOperation {
-    pub fn new(provider: RootProvider, hash: B256) -> Self {
+    pub fn new(root: RootProvider, hash: B256) -> Self {
         Self {
-            provider,
+            root,
             hash,
             poll_interval: Duration::from_secs(6),
             timeout: Duration::from_secs(60),
@@ -67,7 +69,9 @@ impl PendingUserOperation {
     }
 
     async fn poll(&self) -> TransportResult<Option<UserOperationReceipt>> {
-        self.provider.get_user_operation_receipt(self.hash).await
+        self.root
+            .raw_request(Cow::Borrowed("eth_getUserOperationReceipt"), (self.hash,))
+            .await
     }
 }
 

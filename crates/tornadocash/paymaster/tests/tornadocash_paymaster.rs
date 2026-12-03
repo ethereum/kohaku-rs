@@ -20,7 +20,7 @@ use kohaku_tornadocash_paymaster::TornadoPaymasterExt;
 use kohaku_tornadocash_provider::TornadoProviderExt;
 use kohaku_tornadocash_syncer::{Syncer, rpc::RpcSyncer};
 use kohaku_userop_kit::{
-    bundler::BundlerApi,
+    bundler::{Bundler, Pimlico},
     smart_account::{SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account},
 };
 use tracing::info;
@@ -95,6 +95,7 @@ async fn test_tornadocash_paymaster() -> Result<(), anyhow::Error> {
     .await?
     .spawn()
     .await?;
+    let bundler = Pimlico::new(alto.root());
 
     // Sponsor a UserOp with the note
     info!("Withdrawing from pool with tornadocash paymaster");
@@ -108,7 +109,7 @@ async fn test_tornadocash_paymaster() -> Result<(), anyhow::Error> {
 
     let withdrawal = Withdrawal::new(&pool, note.clone(), owner.address());
     let withdrawal_merkle_proof = tree.note_proof(&withdrawal.note)?;
-    let (userop, _fee) = alto
+    let (userop, _fee) = bundler
         .prepare_tornado_withdrawal(
             &smart_account,
             withdrawal,
@@ -118,7 +119,7 @@ async fn test_tornadocash_paymaster() -> Result<(), anyhow::Error> {
             &mut rand::rng(),
         )
         .await?;
-    let pending = alto
+    let pending = bundler
         .send_user_operation(&userop.sign(&owner).await?)
         .await?;
     let userop_receipt = pending.get_receipt().await?;
