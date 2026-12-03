@@ -41,6 +41,7 @@ pub trait Bundler: Clone + Send + Sync {
         Ok(fill_user_operation(self, account, request).await?)
     }
 
+    /// Estimates the gas limits for a `SignableUserOperation`.
     async fn estimate_gas(
         &self,
         op: &SignableUserOperation,
@@ -66,6 +67,7 @@ pub trait Bundler: Clone + Send + Sync {
             .await
     }
 
+    /// Sends a signed user operation to the bundler.
     async fn send_user_operation(
         &self,
         op: &SignedUserOperation,
@@ -81,6 +83,9 @@ pub trait Bundler: Clone + Send + Sync {
         Ok(PendingUserOperation::new(self.root().clone(), hash))
     }
 
+    /// Polls the bundler for a user operation receipt.
+    ///
+    /// Returns `None` if the user operation has not yet been processed.
     async fn receipt(&self, hash: B256) -> TransportResult<Option<UserOperationReceipt>> {
         self.root()
             .raw_request(Cow::Borrowed("eth_getUserOperationReceipt"), (hash,))
