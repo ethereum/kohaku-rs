@@ -7,7 +7,7 @@ use alloy::{
 };
 use futures::{TryStreamExt, pin_mut};
 use kohaku_stealth::{
-    Deployment, ScanEvent, SchemeId3, StealthScheme, StreamedEventConfig,
+    Deployment, ScanEvent, StreamedEventConfig,
     contracts::{announce, register_keys},
     get_announcements, get_announcements_for_user,
     scheme3::{SchemeId3, StealthScheme},
