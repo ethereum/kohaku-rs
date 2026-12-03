@@ -2,7 +2,10 @@
 
 use std::borrow::Cow;
 
-use alloy::{eips::eip1559::Eip1559Estimation, providers::Provider, transports::TransportResult};
+use alloy::{
+    eips::eip1559::Eip1559Estimation, providers::Provider, rpc::client::NoParams,
+    transports::TransportResult,
+};
 use serde::Deserialize;
 
 use crate::bundler::Bundler;
@@ -43,7 +46,10 @@ impl<P: Provider> Pimlico<P> {
 
     pub async fn gas_prices(&self) -> TransportResult<PimlicoGasPrice> {
         self.client
-            .raw_request(Cow::Borrowed("pimlico_getUserOperationGasPrice"), ())
+            .raw_request(
+                Cow::Borrowed("pimlico_getUserOperationGasPrice"),
+                NoParams::default(),
+            )
             .await
     }
 }
