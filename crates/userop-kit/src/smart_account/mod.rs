@@ -20,15 +20,15 @@ pub const ECDSA_STUB_SIGNATURE: Bytes = bytes!(
 
 /// Requires thread-safe shared access outside WebAssembly.
 #[cfg(native)]
-pub trait MaybeSend: Sync {}
+pub trait MaybeSync: Sync {}
 #[cfg(native)]
-impl<T: Sync + ?Sized> MaybeSend for T {}
+impl<T: Sync + ?Sized> MaybeSync for T {}
 
 /// Allows single-threaded account implementations in WebAssembly.
 #[cfg(wasm)]
-pub trait MaybeSend {}
+pub trait MaybeSync {}
 #[cfg(wasm)]
-impl<T: ?Sized> MaybeSend for T {}
+impl<T: ?Sized> MaybeSync for T {}
 
 /// Initialization required before an account can execute its UserOperation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub struct Call {
 /// Provides account initialization, nonce reads, and execution encoding.
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
-pub trait SmartAccount: MaybeSend {
+pub trait SmartAccount: MaybeSync {
     /// One call in this account's execution ABI.
     type Call: Clone + Send + Sync;
 
