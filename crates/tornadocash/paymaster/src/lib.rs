@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 use alloy::{
-    primitives::{Address, B256, Bytes, U256, address, hex, keccak256},
+    primitives::{Address, B256, Bytes, U256, address, hex},
     providers::Provider,
     rpc::types::state::{StateOverride, StateOverridesBuilder},
     sol_types::SolValue,
@@ -23,9 +23,6 @@ mod abis;
 
 /// Arbitrary mocked address a pool's verifier is moved to during gas estimation.
 const SHADOW_VERIFIER: Address = address!("0x00000000000000000000000000004b6f68616b75");
-
-/// Preimage of the paymaster's `SIMULATE_SLOT`, which skips its fee check when set.
-const SIMULATE_SLOT_KEY: &[u8] = b"privacy-paymaster.simulate";
 
 /// Extension trait for bundlers that prepares withdrawals paid for with tornadocash notes.
 ///
@@ -154,15 +151,23 @@ async fn estimation_overrides(
 ) -> Result<StateOverride, PaymasterError> {
     let verifier = provider.verifier(pool).await?;
     let code = provider.get_code_at(verifier).await?;
+    let simulation_slot = simulation_slot(provider, paymaster).await?;
 
     Ok(StateOverridesBuilder::default()
         .with_code(SHADOW_VERIFIER, code)
         .with_code(verifier, forwarder(SHADOW_VERIFIER))
-        .with_state_diff(
-            paymaster,
-            [(keccak256(SIMULATE_SLOT_KEY), B256::with_last_byte(1))],
-        )
+        .with_state_diff(paymaster, [(simulation_slot, B256::with_last_byte(1))])
         .build())
+}
+
+async fn simulation_slot(
+    provider: &impl Provider,
+    paymaster: Address,
+) -> Result<B256, PaymasterError> {
+    Ok(TornadoPaymaster::new(paymaster, provider)
+        .SIMULATE_SLOT()
+        .call()
+        .await?)
 }
 
 /// Paymaster data for a placeholder `withdrawal` proof.
