@@ -36,7 +36,6 @@ let operation = bundler.prepare_user_operation(&account, request).await?;
 let signed = operation.sign(&signer).await?;
 let receipt = bundler.send_user_operation(&signed).await?.get_receipt().await?;
 
-# let _ = payload;
 # Ok(())
 # }
 ```
