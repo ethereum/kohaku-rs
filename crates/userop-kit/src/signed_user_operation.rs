@@ -22,7 +22,11 @@ pub struct SignedUserOperation {
 }
 
 impl SignedUserOperation {
-    pub(crate) fn new(user_op: UserOperation, entry_point: Address, chain_id: u64) -> Self {
+    /// Creates a new `SignedUserOperation` from a `UserOperation`, EntryPoint address, and chain
+    /// ID.
+    ///
+    /// Does not verify that the `UserOperation` is signed or that the signature is correct.
+    pub fn new_unchecked(user_op: UserOperation, entry_point: Address, chain_id: u64) -> Self {
         Self {
             user_op,
             entry_point,

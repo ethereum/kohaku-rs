@@ -35,7 +35,7 @@ pub enum SignableUserOperationError {
 }
 
 impl SignableUserOperation {
-    pub(crate) fn new(
+    pub fn new(
         user_op: UserOperation,
         entry_point: Address,
         chain_id: u64,
@@ -88,7 +88,7 @@ impl SignableUserOperation {
             Eip7702Auth::None => Eip7702Auth::None,
         };
 
-        Ok(SignedUserOperation::new(
+        Ok(SignedUserOperation::new_unchecked(
             user_op,
             self.entry_point,
             self.chain_id,
@@ -120,7 +120,7 @@ impl SignableUserOperation {
 
         self.user_op.signature = signature.as_bytes().into();
 
-        Ok(SignedUserOperation::new(
+        Ok(SignedUserOperation::new_unchecked(
             self.user_op,
             self.entry_point,
             self.chain_id,
