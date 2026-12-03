@@ -30,8 +30,8 @@ pub enum SignableUserOperationError {
     Signature(#[from] alloy::primitives::SignatureError),
     #[error("EIP-7702 authorization is not signed")]
     UnsignedAuthorization,
-    #[error("Signature does not match owner {0}")]
-    SignatureOwnerMismatch(Address),
+    #[error("Recovered address {recovered} does not match owner {owner}")]
+    SignatureOwnerMismatch { owner: Address, recovered: Address },
 }
 
 impl SignableUserOperation {
@@ -108,7 +108,10 @@ impl SignableUserOperation {
         signature: Signature,
     ) -> Result<SignedUserOperation, SignableUserOperationError> {
         if signature.recover_address_from_prehash(&self.signing_hash())? != owner {
-            return Err(SignableUserOperationError::SignatureOwnerMismatch(owner));
+            return Err(SignableUserOperationError::SignatureOwnerMismatch {
+                owner,
+                recovered: signature.recover_address_from_prehash(&self.signing_hash())?,
+            });
         }
 
         if matches!(self.user_op.authorization, Eip7702Auth::Unsigned(_)) {
@@ -206,12 +209,14 @@ mod tests {
     #[test]
     fn into_signed_rejects_a_different_owner() {
         let operation = test_user_operation();
-        let signature = owner().sign_hash_sync(&operation.signing_hash()).unwrap();
+        let signer = owner();
+        let signature = signer.sign_hash_sync(&operation.signing_hash()).unwrap();
 
         assert!(matches!(
             operation.into_signed(Address::ZERO, signature).unwrap_err(),
-            SignableUserOperationError::SignatureOwnerMismatch(Address::ZERO)
-        ))
+            SignableUserOperationError::SignatureOwnerMismatch { recovered, owner }
+                if recovered == signer.address() && owner == Address::ZERO
+        ));
     }
 
     #[test]
