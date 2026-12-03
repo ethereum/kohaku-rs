@@ -20,14 +20,11 @@ use crate::{
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
 pub trait BundlerApi: Send + Sync {
-    /// Fills `request` from `account`, then estimates its gas limits if they are unset.
+    /// Prepares a `UserOperationRequest` for signing.
     ///
-    /// With gas limits set, the bundler is never called, so any provider can prepare the operation.
-    ///
-    /// Estimation applies the request's state override and simulates with its fees.
-    ///
-    /// # Errors
-    /// Returns an error if the account's state cannot be read or estimation fails.
+    /// Attempts to fill in missing fields and estimate gas limits if they are not
+    /// provided. Preparing with a generic `BundlerApi` will not fill missing gas
+    /// fees because those are specific to the provider.
     async fn prepare_user_operation<S: SmartAccount>(
         &self,
         account: &S,
@@ -121,4 +118,8 @@ pub enum PrepareUserOperationError {
     SmartAccount(#[from] SmartAccountError),
     #[error("Transport error: {0}")]
     Transport(#[from] TransportError),
+    #[error("Missing max_fee_per_gas")]
+    MissingMaxFeePerGas,
+    #[error("Missing max_priority_fee_per_gas")]
+    MissingMaxPriorityFeePerGas,
 }
