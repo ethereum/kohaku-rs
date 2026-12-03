@@ -70,7 +70,7 @@ pub enum PaymasterError {
     Withdrawal(#[from] WithdrawalError),
 }
 
-impl<B: Bundler + ?Sized> TornadoPaymasterExt for B {
+impl<B: Bundler> TornadoPaymasterExt for B {
     #[tracing::instrument(skip_all)]
     async fn prepare_tornado_withdrawal<S, R>(
         &self,
