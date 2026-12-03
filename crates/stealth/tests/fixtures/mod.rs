@@ -1,5 +1,5 @@
 use alloy::primitives::{Address, Bytes};
-use kohaku_stealth::{Announcement, Keys, SchemeId3, StealthScheme};
+use kohaku_stealth::scheme3::{Announcement, Keys, SchemeId3, StealthScheme};
 use serde::Deserialize;
 
 #[derive(Deserialize)]

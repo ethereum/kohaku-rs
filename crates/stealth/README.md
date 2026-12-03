@@ -11,7 +11,7 @@ Announcements use [ERC-5564](https://eips.ethereum.org/EIPS/eip-5564).
 Decode the recipient's meta-address:
 
 ```rust
-use kohaku_stealth::{MetaAddress, SchemeId3, StealthScheme};
+use kohaku_stealth::scheme3::{MetaAddress, SchemeId3, StealthScheme};
 
 fn parse_recipient(bytes: &[u8]) -> Option<MetaAddress> {
     SchemeId3::meta_from_bytes(bytes)
@@ -28,12 +28,16 @@ Generate a stealth address and prepare its announcement transaction:
 
 ```rust
 use alloy::{primitives::Address, rpc::types::TransactionRequest};
-use kohaku_stealth::{Deployment, MetaAddress, SchemeId3, StealthScheme, contracts::announce};
+use kohaku_stealth::{
+    Deployment,
+    contracts::announce,
+    scheme3::{MetaAddress, SchemeId3, StealthScheme, StealthSchemeError},
+};
 
 fn prepare_announcement(
     deployment: &Deployment,
     recipient: &MetaAddress,
-) -> Result<(Address, TransactionRequest), kohaku_stealth::StealthSchemeError> {
+) -> Result<(Address, TransactionRequest), StealthSchemeError> {
     let announcement = SchemeId3::announce_random(recipient)?;
     let address = Address::from(announcement.stealth_address);
     let transaction = announce(deployment, &announcement);
@@ -45,13 +49,11 @@ Sign and send `transaction` with Alloy. After it succeeds, fund `address`.
 If funding fails, retry to the same address. Save each transaction hash before
 waiting for a receipt. After a timeout, check its status before resending.
 
-`SchemeId3::announce` takes a 64-byte seed. Reusing a seed repeats
-the ephemeral key and, for the same recipient, the stealth address. Use
-`SchemeId3::announce_random` for new announcements.
+Use `SchemeId3::announce_random` for new announcements.
 
 ## Scan for announcements
 
-Create a scanner from the tracking key and meta-address with `SchemeId3::bind`.
+Create a scanner with `account.scanner()`.
 
 ```rust
 use alloy::{
@@ -59,8 +61,8 @@ use alloy::{
 };
 use futures::{TryStreamExt, pin_mut};
 use kohaku_stealth::{
-    Deployment, ScanEvent, Scanner, StreamedEventConfig, get_announcements,
-    get_announcements_for_user,
+    Deployment, ScanEvent, StreamedEventConfig, get_announcements, get_announcements_for_user,
+    scheme3::Scanner,
 };
 
 async fn scan_for_announcements(
@@ -118,20 +120,13 @@ apply per RPC request; failed ranges may be split and queried again.
 
 ## Derive keys
 
-Derive keys from a 32-byte secret, such as one your wallet derives from its recovery phrase. `keygen` returns the meta-address, master key and tracking key:
+Derive an account from a 32-byte secret, such as one your wallet derives from its recovery phrase:
 
 ```rust
-use kohaku_stealth::{Keys, SchemeId3, StealthScheme, StealthSchemeError, keygen_seed};
+use kohaku_stealth::scheme3::{Account, StealthSchemeError};
 
-fn derive_keys(secret: &[u8; 32]) -> Result<Keys<SchemeId3>, StealthSchemeError> {
-    let seed = keygen_seed(
-        secret,
-        SchemeId3::SCHEME_ID,
-        SchemeId3::NAME.as_bytes(),
-        0,
-        SchemeId3::KEYGEN_SEED_BYTES,
-    )?;
-    SchemeId3::keygen(&seed)
+fn derive_account(secret: &[u8; 32]) -> Result<Account, StealthSchemeError> {
+    Account::from_secret(secret)
 }
 ```
 
@@ -139,26 +134,26 @@ fn derive_keys(secret: &[u8; 32]) -> Result<Keys<SchemeId3>, StealthSchemeError>
 
 ```rust
 use alloy::signers::local::PrivateKeySigner;
-use kohaku_stealth::{ExportableSpendKey, Master, MatchedStealthAddress, SchemeId3, StealthScheme};
+use kohaku_stealth::{
+    MatchedStealthAddress,
+    scheme3::{Account, ExportableSpendKey, SchemeId3},
+};
 
 fn derive_signer(
-    master_key: &Master,
+    account: &Account,
     matched: &MatchedStealthAddress,
 ) -> Result<PrivateKeySigner, Box<dyn std::error::Error>> {
-    let key = SchemeId3::spend_key(master_key, &matched.match_result)?;
+    let key = account.spend_key(&matched.match_result)?;
     let signer = PrivateKeySigner::from_slice(SchemeId3::spend_key_bytes(&key))?;
     Ok(signer)
 }
 ```
 
-### Handling secrets
-
-The seed from `keygen_seed` and `SpendKey` clear their buffers on drop. A signer may keep its
-own copy of the key.
+The spend key clears its buffer on drop. A signer may keep its own copy of the key.
 
 ## Imports and errors
 
-Import `StealthScheme` to call `SchemeId3` functions such as `keygen`, `bind`, `scan`,
+Types are in `kohaku_stealth::scheme3`. Import `StealthScheme` to call `SchemeId3` functions such as `scan`,
 `spend_key` and `meta_from_bytes`, and `ExportableSpendKey` to call `spend_key_bytes`. Their errors are `StealthSchemeError`.
 
 ## Tests

@@ -11,8 +11,4 @@ pub use contracts::Deployment;
 pub use kohaku_rpc_provider::StreamedEventConfig;
 pub use provider::{ContractError, StealthProviderExt};
 pub use scan::{MatchedStealthAddress, ScanEvent, get_announcements_for_user, scan_record};
-pub use scheme3::{
-    Announcement, ExportableSpendKey, Keys, Master, Match, MetaAddress, Scanner, SchemeId3,
-    SpendKey, StealthScheme, StealthSchemeError, Tracking, keygen_seed,
-};
 pub use syncer::{AnnouncementRecord, FetchError, FetchEvent, get_announcements};

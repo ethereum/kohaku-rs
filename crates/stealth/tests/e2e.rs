@@ -12,19 +12,16 @@ use alloy::{
 use futures::{TryStreamExt, pin_mut, stream};
 use kohaku_fork_kit::stealth::deploy_stealth;
 use kohaku_stealth::{
-    ExportableSpendKey, FetchError, FetchEvent, ScanEvent, SchemeId3, StealthProviderExt,
-    StealthScheme, StreamedEventConfig,
+    FetchError, FetchEvent, ScanEvent, StealthProviderExt, StreamedEventConfig,
     contracts::{announce, register_keys},
     get_announcements, get_announcements_for_user,
+    scheme3::{Account, ExportableSpendKey, SchemeId3, StealthScheme},
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 #[path = "../src/abis.rs"]
 mod abis;
 use abis::IERC5564Announcer;
-
-#[path = "fixtures/mod.rs"]
-mod fixtures;
 
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
@@ -41,8 +38,8 @@ async fn receive_and_spend() -> anyhow::Result<()> {
         .wallet(recipient.clone())
         .connect_http(url.clone());
     let deployment = deploy_stealth(provider.clone()).await?;
-    let fixture = fixtures::Payment::load();
-    let (meta_address, master_key, tracking_key) = fixtures::Payment::keys();
+    let mut rng = StdRng::from_seed([0x52; 32]);
+    let account = Account::from_secret(&rng.random())?;
     assert!(
         provider
             .resolve_meta_address(&deployment, recipient.address())
@@ -51,7 +48,7 @@ async fn receive_and_spend() -> anyhow::Result<()> {
     );
 
     recipient_provider
-        .send_transaction(register_keys(&deployment, &meta_address))
+        .send_transaction(register_keys(&deployment, account.meta_address()))
         .await?
         .get_receipt()
         .await?;
@@ -61,11 +58,13 @@ async fn receive_and_spend() -> anyhow::Result<()> {
         .expect("meta-address was registered");
     assert_eq!(
         SchemeId3::meta_to_bytes(&registered),
-        fixture.meta_address.as_ref()
+        SchemeId3::meta_to_bytes(account.meta_address())
     );
 
+    let announcement = SchemeId3::announce(&registered, &rng.random::<[u8; 64]>())?;
+    let stealth_address = Address::from(announcement.stealth_address);
     let announcement_receipt = provider
-        .send_transaction(announce(&deployment, &fixture.announcement()))
+        .send_transaction(announce(&deployment, &announcement))
         .await?
         .get_receipt()
         .await?;
@@ -73,33 +72,34 @@ async fn receive_and_spend() -> anyhow::Result<()> {
         .send_transaction(
             TransactionRequest::default()
                 .with_chain_id(deployment.chain_id)
-                .with_to(fixture.stealth_address)
+                .with_to(stealth_address)
                 .with_value(U256::from(1_000_000_000_000_000_000u128)),
         )
         .await?
         .get_receipt()
         .await?;
 
-    let mut rng = StdRng::from_seed([0x52; 32]);
-    let (other_meta_address, _, _) = SchemeId3::keygen(&rng.random::<[u8; 128]>())?;
-    let other_announcement = SchemeId3::announce(&other_meta_address, &rng.random::<[u8; 64]>())?;
+    let other_account = Account::from_secret(&rng.random())?;
+    let other_announcement =
+        SchemeId3::announce(other_account.meta_address(), &rng.random::<[u8; 64]>())?;
     provider
         .send_transaction(announce(&deployment, &other_announcement))
         .await?
         .get_receipt()
         .await?;
 
+    let (_, ephemeral_pub_key, metadata) = SchemeId3::announcement_to_bytes(&announcement);
     for (scheme_id, metadata) in [
-        (SchemeId3::SCHEME_ID + 1, fixture.metadata.to_vec()),
+        (SchemeId3::SCHEME_ID + 1, metadata.clone()),
         (
             SchemeId3::SCHEME_ID,
-            fixture.metadata[..fixture.metadata.len() - 1].to_vec(),
+            metadata[..metadata.len() - 1].to_vec(),
         ),
     ] {
         let call = IERC5564Announcer::announceCall {
             schemeId: U256::from(scheme_id),
-            stealthAddress: fixture.stealth_address,
-            ephemeralPubKey: fixture.ephemeral_pub_key.clone(),
+            stealthAddress: stealth_address,
+            ephemeralPubKey: ephemeral_pub_key.clone().into(),
             metadata: metadata.into(),
         };
         provider
@@ -145,7 +145,7 @@ async fn receive_and_spend() -> anyhow::Result<()> {
         })
     ));
 
-    let scanner = SchemeId3::bind(&tracking_key, &meta_address)?;
+    let scanner = account.scanner()?;
     let events = get_announcements_for_user(
         &scanner,
         stream::iter(fetched.into_iter().map(Ok::<_, FetchError>)),
@@ -165,7 +165,7 @@ async fn receive_and_spend() -> anyhow::Result<()> {
     }
     assert!(completed);
     assert_eq!(matches.len(), 2);
-    assert_eq!(matches[0].stealth_address(), fixture.stealth_address);
+    assert_eq!(matches[0].stealth_address(), stealth_address);
     assert_eq!(
         matches[0].record.transaction_hash,
         announcement_receipt.transaction_hash
@@ -179,7 +179,7 @@ async fn receive_and_spend() -> anyhow::Result<()> {
         unfunded_receipt.transaction_hash
     );
 
-    let private_key = SchemeId3::spend_key(&master_key, &matches[0].match_result)?;
+    let private_key = account.spend_key(&matches[0].match_result)?;
     let spender = PrivateKeySigner::from_slice(SchemeId3::spend_key_bytes(&private_key))?;
     let balance_before = provider.get_balance(funder.address()).await?;
     let spender_provider = ProviderBuilder::new()
