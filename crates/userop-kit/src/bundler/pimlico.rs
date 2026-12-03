@@ -12,6 +12,10 @@ use serde::Deserialize;
 
 use crate::bundler::Bundler;
 
+/// Pimlico bundler implementation.
+///
+/// Pimlico's bundler service runs the [alto bundler](https://github.com/pimlicolabs/alto)
+/// under the hood.
 #[derive(Debug, Clone)]
 pub struct Pimlico {
     client: RootProvider,
