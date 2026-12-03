@@ -21,7 +21,7 @@ use kohaku_railgun::{
 use kohaku_railgun_paymaster::RailgunUserOps;
 use kohaku_railgun_sync::RpcSyncer;
 use kohaku_userop_kit::{
-    bundler::Bundler,
+    bundler::{Bundler, Pimlico},
     smart_account::{Call, SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account},
 };
 use tracing_subscriber::EnvFilter;
@@ -87,6 +87,7 @@ async fn test_broadcast_utxo() -> Result<(), anyhow::Error> {
     .await?
     .spawn()
     .await?;
+    let bundler = Pimlico::new(alto.root());
 
     let syncer = Arc::new(
         RpcSyncer::new(chain.clone(), provider.clone())
@@ -159,7 +160,7 @@ async fn test_broadcast_utxo() -> Result<(), anyhow::Error> {
     let gas = RailgunUserOps::new(&mut railgun, provider.clone())
         .simulate_gas_limits(
             &spends,
-            &*alto,
+            &bundler,
             &smart_account,
             railgun_signer.clone(),
             chain.wrapped_base_token,
@@ -170,7 +171,7 @@ async fn test_broadcast_utxo() -> Result<(), anyhow::Error> {
     let (signable, report) = RailgunUserOps::new(&mut railgun, provider.clone())
         .prepare_userop_single_proof(
             &spends,
-            &*alto,
+            &bundler,
             &smart_account,
             railgun_signer.clone(),
             chain.wrapped_base_token,
@@ -187,7 +188,7 @@ async fn test_broadcast_utxo() -> Result<(), anyhow::Error> {
     );
 
     let signed = signable.sign(&owner).await?;
-    let pending = alto.send_user_operation(&signed).await?;
+    let pending = bundler.send_user_operation(&signed).await?;
     let receipt = pending.get_receipt().await?;
     assert!(receipt.success);
 

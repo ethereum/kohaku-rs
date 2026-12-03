@@ -8,6 +8,7 @@ use alloy::{
 use kohaku_railgun::{account::signer::RailgunSigner, caip::AssetId, transact::Spend};
 use kohaku_userop_kit::{
     SignedUserOperation,
+    bundler::Pimlico,
     smart_account::{
         Call as AccountCall, SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account,
     },
@@ -100,7 +101,7 @@ impl PoiSession {
         if !matches!(bundler_url.scheme(), "http" | "https") {
             return Err(JsError::new("Railgun bundler URL must use HTTP or HTTPS"));
         }
-        let bundler = RootProvider::new_http(bundler_url);
+        let bundler = Pimlico::new(RootProvider::new_http(bundler_url));
         let fee_payer: Arc<dyn RailgunSigner> = self.signer.clone();
         let fee_token = self.wallet.chain().wrapped_base_token;
         let signable = self

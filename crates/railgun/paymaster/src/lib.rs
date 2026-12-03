@@ -225,9 +225,10 @@ impl<'a> RailgunUserOps<'a> {
     /// proof ([`crate::transact::verifier_override`]), so that the gas limits, hence the fee,
     /// are known before the one real proof.
     #[allow(clippy::too_many_arguments)]
-    pub async fn dummy_userop<S: SmartAccount>(
+    pub async fn dummy_userop<S: SmartAccount, B: Bundler>(
         &mut self,
         spends: &[Spend],
+        bundler: &B,
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
@@ -238,7 +239,7 @@ impl<'a> RailgunUserOps<'a> {
     ) -> Result<SignableUserOperation, UserOpError> {
         let (userop, _) = self
             .dummy_userop_with_operations(
-                spends, sender, fee_payer, fee_token, calldata, fee, gas, rng,
+                spends, bundler, sender, fee_payer, fee_token, calldata, fee, gas, rng,
             )
             .await?;
         Ok(userop)
@@ -247,9 +248,10 @@ impl<'a> RailgunUserOps<'a> {
     /// [`Self::dummy_userop`] with the operations it wraps, whose circuit sizes decide which
     /// verifying keys the estimate must override.
     #[allow(clippy::too_many_arguments)]
-    async fn dummy_userop_with_operations<S: SmartAccount>(
+    async fn dummy_userop_with_operations<S: SmartAccount, B: Bundler>(
         &mut self,
         spends: &[Spend],
+        bundler: &B,
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
@@ -277,6 +279,7 @@ impl<'a> RailgunUserOps<'a> {
         let userop = self
             .userop_from(
                 &operations,
+                bundler,
                 sender,
                 calldata,
                 privacy_paymaster,
@@ -302,7 +305,7 @@ impl<'a> RailgunUserOps<'a> {
     /// bundler is asked for its own estimate. If either exceeds a limit the call fails before
     /// anything is sent: that costs a second signature, never funds.
     #[allow(clippy::too_many_arguments)]
-    pub async fn prepare_userop_single_proof<S: SmartAccount, B: Bundler + ?Sized>(
+    pub async fn prepare_userop_single_proof<S: SmartAccount, B: Bundler>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -335,6 +338,7 @@ impl<'a> RailgunUserOps<'a> {
         let signable = self
             .userop_from(
                 &operations,
+                bundler,
                 sender,
                 &calldata,
                 privacy_paymaster,
@@ -415,7 +419,7 @@ impl<'a> RailgunUserOps<'a> {
     ///
     /// Panics only if the fixed two-round estimation loop does not run.
     #[allow(clippy::too_many_arguments)]
-    pub async fn simulate_gas_limits<S: SmartAccount, B: Bundler + ?Sized>(
+    pub async fn simulate_gas_limits<S: SmartAccount, B: Bundler>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -432,6 +436,7 @@ impl<'a> RailgunUserOps<'a> {
             let (dummy, operations) = self
                 .dummy_userop_with_operations(
                     spends,
+                    bundler,
                     sender,
                     fee_payer.clone(),
                     fee_token,
@@ -475,7 +480,7 @@ impl<'a> RailgunUserOps<'a> {
     /// ([`Self::prepare_userop_single_proof`]): one spending signature, no iterative re-proving.
     /// Falls back to nothing: if the estimate fails, the error is returned and nothing is signed.
     #[allow(clippy::too_many_arguments)]
-    pub async fn prepare_userop_single<S: SmartAccount, B: Bundler + ?Sized>(
+    pub async fn prepare_userop_single<S: SmartAccount, B: Bundler>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -532,10 +537,11 @@ impl<'a> RailgunUserOps<'a> {
 
     /// `UserOperation` around already built operations, with the given gas figures.
     #[allow(clippy::too_many_arguments, clippy::ptr_arg)]
-    async fn userop_from<S: SmartAccount>(
+    async fn userop_from<S: SmartAccount, B: Bundler>(
         &self,
         // `&Vec` because `get_fee_operation` takes one.
         operations: &Vec<ProvedOperation>,
+        bundler: &B,
         sender: &S,
         calldata: &[S::Call],
         privacy_paymaster: Address,
@@ -558,10 +564,7 @@ impl<'a> RailgunUserOps<'a> {
             .with_gas_limits(gas.limits)
             .with_max_fee_per_gas(gas.fees.max_fee_per_gas)
             .with_max_priority_fee_per_gas(gas.fees.max_priority_fee_per_gas);
-        Ok(self
-            .provider
-            .prepare_user_operation(sender, request)
-            .await?)
+        Ok(bundler.prepare_user_operation(sender, request).await?)
     }
 
     /// Build spends into a `UserOperation` for a compatible delegated or deployed account.
@@ -571,7 +574,7 @@ impl<'a> RailgunUserOps<'a> {
     /// `fee_payer` is the signer that will authorize the fee note transfer to the bundler's
     /// address for the estimated fee amount in `fee_token`.
     #[allow(clippy::too_many_arguments)]
-    pub async fn prepare_userop<S: SmartAccount, B: Bundler + ?Sized>(
+    pub async fn prepare_userop<S: SmartAccount, B: Bundler>(
         &mut self,
         spends: &[Spend],
         bundler: &B,
@@ -631,7 +634,9 @@ impl<'a> RailgunUserOps<'a> {
             let fees = bundler.get_user_operation_fees().await?;
             let request = UserOperationRequest::default()
                 .with_calls(calldata.iter().cloned())
-                .with_paymaster(privacy_paymaster, Bytes::from(paymaster_data));
+                .with_paymaster(privacy_paymaster, Bytes::from(paymaster_data))
+                .with_max_fee_per_gas(0)
+                .with_max_priority_fee_per_gas(0);
             let mut signable = bundler.prepare_user_operation(sender, request).await?;
 
             //? Set after estimation, or the bundler's placeholder gas pushes max cost past the fee.
