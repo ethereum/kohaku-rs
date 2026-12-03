@@ -35,7 +35,7 @@ pub enum SignableUserOperationError {
 }
 
 impl SignableUserOperation {
-    pub fn new(
+    pub(crate) fn new(
         user_op: UserOperation,
         entry_point: Address,
         chain_id: u64,

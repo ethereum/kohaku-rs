@@ -22,8 +22,7 @@ pub struct SignedUserOperation {
 }
 
 impl SignedUserOperation {
-    /// Wraps a signed `user_op` hashed under `entry_point`'s EIP-712 domain on `chain_id`.
-    pub fn new(user_op: UserOperation, entry_point: Address, chain_id: u64) -> Self {
+    pub(crate) fn new(user_op: UserOperation, entry_point: Address, chain_id: u64) -> Self {
         Self {
             user_op,
             entry_point,
