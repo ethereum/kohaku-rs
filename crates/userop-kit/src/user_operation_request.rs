@@ -14,8 +14,8 @@ pub struct UserOperationRequest<C = Call> {
     pub paymaster: Option<(Address, Bytes)>,
     /// Gas limits. Estimated by the bundler when `None`.
     pub gas_limits: Option<UserOperationGasLimits>,
-    pub max_fee_per_gas: u128,
-    pub max_priority_fee_per_gas: u128,
+    pub max_fee_per_gas: Option<u128>,
+    pub max_priority_fee_per_gas: Option<u128>,
     /// Placeholder signature for gas estimation. The account's stub signature when `None`.
     pub stub_signature: Option<Bytes>,
     /// State override applied only while estimating gas limits.
@@ -23,6 +23,10 @@ pub struct UserOperationRequest<C = Call> {
 }
 
 impl<C> UserOperationRequest<C> {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
     /// Sets the calls the account executes.
     #[must_use]
     pub fn with_calls(mut self, calls: impl IntoIterator<Item = C>) -> Self {
@@ -47,14 +51,14 @@ impl<C> UserOperationRequest<C> {
     /// Sets the max fee per gas.
     #[must_use]
     pub fn with_max_fee_per_gas(mut self, max_fee_per_gas: u128) -> Self {
-        self.max_fee_per_gas = max_fee_per_gas;
+        self.max_fee_per_gas = Some(max_fee_per_gas);
         self
     }
 
     /// Sets the max priority fee per gas.
     #[must_use]
     pub fn with_max_priority_fee_per_gas(mut self, max_priority_fee_per_gas: u128) -> Self {
-        self.max_priority_fee_per_gas = max_priority_fee_per_gas;
+        self.max_priority_fee_per_gas = Some(max_priority_fee_per_gas);
         self
     }
 
@@ -81,8 +85,8 @@ impl<C> Default for UserOperationRequest<C> {
             calls: Vec::new(),
             paymaster: None,
             gas_limits: None,
-            max_fee_per_gas: 0,
-            max_priority_fee_per_gas: 0,
+            max_fee_per_gas: None,
+            max_priority_fee_per_gas: None,
             stub_signature: None,
             state_override: None,
         }

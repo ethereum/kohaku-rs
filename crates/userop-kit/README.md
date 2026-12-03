@@ -10,6 +10,7 @@ Supports EIP-7702 delegation, existing smart accounts, and factory deployment.
 # use alloy::{
 #     primitives::{Address, U256},
 #     providers::{DynProvider, RootProvider},
+#     signers::Signer,
 # };
 # use kohaku_userop_kit::{
 #     UserOperationRequest,
@@ -22,6 +23,7 @@ Supports EIP-7702 delegation, existing smart accounts, and factory deployment.
 #     bundler: RootProvider,
 #     factory: Address,
 #     owner: Address,
+#     signer: impl Signer,
 #     call: Call,
 # ) -> Result<(), Box<dyn std::error::Error>> {
 let account = SimpleAccount::from_factory(provider, factory, owner, U256::ZERO, 1).await?;
@@ -30,11 +32,11 @@ let request = UserOperationRequest::default()
     .with_max_fee_per_gas(2_000_000_000)
     .with_max_priority_fee_per_gas(1_000_000_000);
 
-// Reads the account's nonce and initialization, then estimates the gas limits.
 let operation = bundler.prepare_user_operation(&account, request).await?;
 
-// Send this payload to the owner's eth_signTypedData_v4 signer.
-let payload = operation.typed_data();
+let signed = operation.sign(&signer).await?;
+
+let receipt = bundler.send_user_operation(&signed).await?.get_receipt().await?;
 
 # let _ = payload;
 # Ok(())

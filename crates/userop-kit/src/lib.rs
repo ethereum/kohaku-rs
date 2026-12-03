@@ -2,7 +2,6 @@
 #![cfg_attr(docsrs, feature(doc_auto_cfg))]
 
 mod abis;
-#[cfg(feature = "bundler")]
 pub mod bundler;
 mod entry_point;
 mod signable_user_operation;

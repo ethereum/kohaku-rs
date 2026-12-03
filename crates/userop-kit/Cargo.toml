@@ -10,8 +10,7 @@ repository.workspace = true
 crate-type = ["rlib"]
 
 [features]
-default = ["bundler"]
-bundler = ["dep:tokio", "dep:gloo-timers", "dep:web-time"]
+default = []
 
 [dependencies]
 alloy = { workspace = true, features = [
@@ -28,13 +27,13 @@ alloy-sol-types = { workspace = true, features = ["eip712-serde"] }
 async-trait = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
-web-time = { workspace = true, optional = true }
+web-time = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tokio = { workspace = true, features = ["time"], optional = true }
+tokio = { workspace = true, features = ["time"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-gloo-timers = { workspace = true, features = ["futures"], optional = true }
+gloo-timers = { workspace = true, features = ["futures"] }
 getrandom_02 = { workspace = true, features = ["js"] }
 
 [build-dependencies]
