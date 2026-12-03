@@ -27,7 +27,7 @@ pub trait Bundler: Clone + Send + Sync {
     /// Fees this bundler accepts for user operations.
     ///
     /// Bundlers generally have specific fee requirements, so implementations should ensure
-    async fn get_user_operation_fees(&self) -> TransportResult<Eip1559Estimation>;
+    async fn gas_price(&self) -> TransportResult<Eip1559Estimation>;
 
     /// Prepares a `UserOperationRequest` for signing.
     ///
@@ -41,7 +41,7 @@ pub trait Bundler: Clone + Send + Sync {
         Ok(fill_user_operation(self, account, request).await?)
     }
 
-    async fn estimate_user_operation_gas(
+    async fn estimate_gas(
         &self,
         op: &SignableUserOperation,
         state_override: Option<&StateOverride>,
@@ -81,7 +81,7 @@ pub trait Bundler: Clone + Send + Sync {
         Ok(PendingUserOperation::new(self.root().clone(), hash))
     }
 
-    async fn get_user_operation_receipt(
+    async fn receipt(
         &self,
         hash: B256,
     ) -> TransportResult<Option<UserOperationReceipt>> {

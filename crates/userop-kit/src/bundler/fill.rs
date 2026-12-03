@@ -66,7 +66,7 @@ async fn gas_fees<B: Bundler, C>(
     match (request.max_fee_per_gas, request.max_priority_fee_per_gas) {
         (Some(max_fee), Some(priority_fee)) => Ok((max_fee, priority_fee)),
         (max_fee, priority_fee) => {
-            let fees = bundler.get_user_operation_fees().await?;
+            let fees = bundler.gas_price().await?;
             Ok((
                 max_fee.unwrap_or(fees.max_fee_per_gas),
                 priority_fee.unwrap_or(fees.max_priority_fee_per_gas),
@@ -94,7 +94,7 @@ async fn fill_gas_limits<B: Bundler, C>(
         Some(limits) => limits,
         None => {
             bundler
-                .estimate_user_operation_gas(signable_user_op, request.state_override.as_ref())
+                .estimate_gas(signable_user_op, request.state_override.as_ref())
                 .await?
         }
     };

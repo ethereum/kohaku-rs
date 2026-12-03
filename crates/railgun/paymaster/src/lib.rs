@@ -360,7 +360,7 @@ impl<'a> RailgunUserOps<'a> {
                 limit: pmv_limit,
             });
         }
-        let bundler_view = bundler.estimate_user_operation_gas(&signable, None).await?;
+        let bundler_view = bundler.estimate_gas(&signable, None).await?;
         for (what, needed, limit) in [
             (
                 "pre-verification",
@@ -467,9 +467,9 @@ impl<'a> RailgunUserOps<'a> {
             let overrides =
                 verifier_state_override(self.wallet.chain().railgun_smart_wallet, circuits);
             let limits = bundler
-                .estimate_user_operation_gas(&dummy, Some(&overrides))
+                .estimate_gas(&dummy, Some(&overrides))
                 .await?;
-            let fees = bundler.get_user_operation_fees().await?;
+            let fees = bundler.gas_price().await?;
             fee = total_gas_limit(&limits) * fees.max_fee_per_gas;
             estimate = Some(UserOpGas { limits, fees });
         }
@@ -631,7 +631,7 @@ impl<'a> RailgunUserOps<'a> {
             );
 
             // Construct UserOperation, estimating its gas before the fees are set.
-            let fees = bundler.get_user_operation_fees().await?;
+            let fees = bundler.gas_price().await?;
             let request = UserOperationRequest::default()
                 .with_calls(calldata.iter().cloned())
                 .with_paymaster(privacy_paymaster, Bytes::from(paymaster_data))

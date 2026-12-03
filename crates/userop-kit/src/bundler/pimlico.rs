@@ -70,7 +70,7 @@ impl Bundler for Pimlico {
         self.client.root()
     }
 
-    async fn get_user_operation_fees(&self) -> TransportResult<Eip1559Estimation> {
+    async fn gas_price(&self) -> TransportResult<Eip1559Estimation> {
         let gas_prices = self.gas_prices().await?;
         Ok(match self.speed {
             PimlicoSpeed::Slow => gas_prices.slow,
