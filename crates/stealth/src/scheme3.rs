@@ -61,6 +61,7 @@ mod tests {
 
     #[test]
     fn from_secret_derives_expected_scheme3_account() {
+        // seed derived from the secret [0xa5; 32] at index 0, from keygen_seed_golden in pqsa-core
         let expected_seed = hex!(
             "42bd3c7fd29ccc42e9f8a655995fbfd4699b7f53daf62c9142f591908ccbb03d"
             "a9c53cfc18d95955ed3222013bce036a8e6d2fe790d614f3ab86b8cb187c4b89"

@@ -77,15 +77,16 @@ mod tests {
     use rand::{RngExt, SeedableRng, rngs::StdRng};
 
     use super::*;
+    use crate::scheme3::Account;
 
     #[tokio::test]
     async fn matches_before_progress() {
         let mut rng = StdRng::from_seed([0x52; 32]);
-        let (meta_address, _, tracking_key) =
-            SchemeId3::keygen(&rng.random::<[u8; 128]>()).unwrap();
-        let scanner = SchemeId3::bind(&tracking_key, &meta_address).unwrap();
-        let first = SchemeId3::announce(&meta_address, &rng.random::<[u8; 64]>()).unwrap();
-        let second = SchemeId3::announce(&meta_address, &rng.random::<[u8; 64]>()).unwrap();
+        let account = Account::from_secret(&rng.random()).unwrap();
+        let scanner = account.scanner().unwrap();
+        let first = SchemeId3::announce(account.meta_address(), &rng.random::<[u8; 64]>()).unwrap();
+        let second =
+            SchemeId3::announce(account.meta_address(), &rng.random::<[u8; 64]>()).unwrap();
         let expected = [
             Address::from(first.stealth_address),
             Address::from(second.stealth_address),
@@ -136,10 +137,10 @@ mod tests {
     #[tokio::test]
     async fn source_can_continue_after_error() {
         let mut rng = StdRng::from_seed([0x52; 32]);
-        let (meta_address, _, tracking_key) =
-            SchemeId3::keygen(&rng.random::<[u8; 128]>()).unwrap();
-        let scanner = SchemeId3::bind(&tracking_key, &meta_address).unwrap();
-        let announcement = SchemeId3::announce(&meta_address, &rng.random::<[u8; 64]>()).unwrap();
+        let account = Account::from_secret(&rng.random()).unwrap();
+        let scanner = account.scanner().unwrap();
+        let announcement =
+            SchemeId3::announce(account.meta_address(), &rng.random::<[u8; 64]>()).unwrap();
         let address = Address::from(announcement.stealth_address);
         let (_, _, metadata) = SchemeId3::announcement_to_bytes(&announcement);
         let events = stream::iter([

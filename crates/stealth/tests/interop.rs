@@ -77,6 +77,8 @@ fn prepares_transactions_from_upstream_types() {
 async fn fetches_and_scans_upstream_announcement() {
     let fixture = fixtures::Payment::load();
     let (meta, _, tracking) = fixtures::Payment::keys();
+    // The fixture's key comes from a 128-byte seed, which Account::from_secret
+    // can't produce, hence we use SchemeId3::bind over account::scanner().
     let scanner = SchemeId3::bind(&tracking, &meta).unwrap();
     let deployment = Deployment {
         chain_id: 1,
