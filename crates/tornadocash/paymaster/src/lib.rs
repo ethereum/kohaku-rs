@@ -99,18 +99,16 @@ impl<B: Bundler> TornadoPaymasterExt for B {
         let placeholder_fee = denomination - U256::from(1);
         let placeholder_data =
             placeholder_paymaster_data(&withdrawal, paymaster, placeholder_fee, merkle_proof);
-        let estimate = self
+        let mut op = self
             .prepare_user_operation(
                 account,
                 request
-                    .clone()
                     .with_paymaster(paymaster, placeholder_data)
                     .with_state_override(estimation_overrides(provider, pool, paymaster).await?),
             )
             .await?;
 
-        let max_cost =
-            U256::from(estimate.user_op.total_gas_limit()) * U256::from(fees.max_fee_per_gas);
+        let max_cost = U256::from(op.user_op.total_gas_limit()) * U256::from(fees.max_fee_per_gas);
         let fee = quote_in_fee_token(provider, pool, paymaster, max_cost).await?;
         if fee > denomination {
             return Err(PaymasterError::InsufficientDenomination {
@@ -126,10 +124,8 @@ impl<B: Bundler> TornadoPaymasterExt for B {
                 refund: U256::ZERO,
             })
             .prove(merkle_proof, circuit_artifacts, rng)?;
-        let request = request
-            .with_gas_limits(estimate.user_op.gas_limits())
-            .with_paymaster(paymaster, encode_paymaster_data(&proven));
-        let op = self.prepare_user_operation(account, request).await?;
+        //? Same length as the placeholder, so the estimated gas still holds.
+        op.user_op.paymaster_data = Some(encode_paymaster_data(&proven));
 
         Ok((op, fee))
     }
