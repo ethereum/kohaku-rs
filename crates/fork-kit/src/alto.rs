@@ -140,6 +140,7 @@ impl AltoBuilder {
 
 impl AltoInstance {
     /// The root provider connected to the alto process.
+    #[must_use]
     pub fn root(&self) -> RootProvider {
         self.root.clone()
     }
