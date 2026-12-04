@@ -20,6 +20,7 @@ mod manifest;
 pub struct SagaSyncer {
     client: reqwest::Client,
     base_url: String,
+    retry_hot_chunk: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -27,6 +28,8 @@ pub struct SagaSyncer {
 enum SagaSyncError {
     #[error("HTTP error: {0}")]
     Http(#[from] reqwest::Error),
+    #[error("HTTP error: {0}")]
+    HotChunkNotFound(#[source] reqwest::Error),
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
     #[error("Hex decode error: {0}")]
@@ -65,7 +68,15 @@ impl SagaSyncer {
         Self {
             client,
             base_url: base_url.trim_end_matches('/').to_string(),
+            retry_hot_chunk: false,
         }
+    }
+
+    /// Refresh the manifest and retry the range once if its hot chunk returns 404.
+    #[must_use]
+    pub fn with_hot_chunk_retry(mut self) -> Self {
+        self.retry_hot_chunk = true;
+        self
     }
 }
 
@@ -78,9 +89,14 @@ impl Syncer for SagaSyncer {
         from_block: u64,
         to_block: u64,
     ) -> Result<Vec<Snapshot>, SyncerError> {
-        self.sync(pools, from_block, to_block)
-            .await
-            .map_err(SyncerError::other)
+        match self.sync(pools, from_block, to_block).await {
+            Err(SagaSyncError::HotChunkNotFound(_)) if self.retry_hot_chunk => {
+                // Start over so every pool uses the same manifest.
+                self.sync(pools, from_block, to_block).await
+            }
+            result => result,
+        }
+        .map_err(SyncerError::other)
     }
 }
 
@@ -126,12 +142,19 @@ impl SagaSyncer {
         let overlapping = entry
             .chunks
             .iter()
-            .chain(entry.hot_head.iter())
-            .filter(|c| c.from_block < range.end && c.to_block > range.start);
+            .map(|chunk| (chunk, false))
+            .chain(entry.hot_head.iter().map(|chunk| (chunk, true)))
+            .filter(|(chunk, _)| chunk.from_block < range.end && chunk.to_block > range.start);
 
         let mut events = Vec::new();
-        for chunk in overlapping {
-            let gz_bytes = self.fetch_chunk_bytes(&chunk.file).await?;
+        for (chunk, is_hot) in overlapping {
+            let gz_bytes = self.fetch_chunk_bytes(&chunk.file).await.map_err(|error| {
+                if is_hot && error.status() == Some(reqwest::StatusCode::NOT_FOUND) {
+                    SagaSyncError::HotChunkNotFound(error)
+                } else {
+                    SagaSyncError::Http(error)
+                }
+            })?;
 
             let decompressed = verify_and_decompress_chunk(&gz_bytes, chunk)?;
 
@@ -155,7 +178,7 @@ impl SagaSyncer {
         Ok(serde_json::from_slice(&bytes)?)
     }
 
-    async fn fetch_chunk_bytes(&self, file: &str) -> Result<Vec<u8>, SagaSyncError> {
+    async fn fetch_chunk_bytes(&self, file: &str) -> Result<Vec<u8>, reqwest::Error> {
         let bytes = self
             .client
             .get(self.chunk_url(file))
