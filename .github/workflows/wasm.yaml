@@ -18,6 +18,9 @@ jobs:
     name: ${{ matrix.name }} WASM bindings
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: nix develop .#ci --command bash -eo pipefail {0}
     strategy:
       matrix:
         include:
@@ -42,35 +45,35 @@ jobs:
 
       - name: Build WASM bindings
         run: >-
-          nix develop .#ci --command cargo build --locked --manifest-path crates/Cargo.toml
+          cargo build --locked --manifest-path crates/Cargo.toml
           -p ${{ matrix.package }} --target wasm32-unknown-unknown
           --target-dir crates/target
 
       - name: Lint WASM bindings
         run: >-
-          nix develop .#ci --command cargo clippy --locked --manifest-path crates/Cargo.toml
+          cargo clippy --locked --manifest-path crates/Cargo.toml
           -p ${{ matrix.package }} --target wasm32-unknown-unknown
           --target-dir crates/target --no-deps -- -D warnings
 
       - name: Test native conversions
         run: >-
-          nix develop .#ci --command cargo test --locked --manifest-path crates/Cargo.toml
+          cargo test --locked --manifest-path crates/Cargo.toml
           -p ${{ matrix.package }} --lib --target-dir crates/target
 
       - name: Test WASM bindings
         run: >-
-          nix develop .#ci --command cargo test --release --locked --manifest-path crates/Cargo.toml
+          cargo test --release --locked --manifest-path crates/Cargo.toml
           -p ${{ matrix.package }} --lib
           --target wasm32-unknown-unknown --target-dir crates/target
 
       - name: Generate Node bindings
         run: >-
-          nix develop .#ci --command wasm-bindgen crates/target/wasm32-unknown-unknown/debug/${{ matrix.artifact }}.wasm
+          wasm-bindgen crates/target/wasm32-unknown-unknown/debug/${{ matrix.artifact }}.wasm
           --target nodejs --out-dir crates/target/${{ matrix.output }}-node
 
       - name: Generate browser bindings
         run: >-
-          nix develop .#ci --command wasm-bindgen crates/target/wasm32-unknown-unknown/debug/${{ matrix.artifact }}.wasm
+          wasm-bindgen crates/target/wasm32-unknown-unknown/debug/${{ matrix.artifact }}.wasm
           --target web --out-dir crates/target/${{ matrix.output }}-web
 
       - name: Smoke test Railgun Node bindings

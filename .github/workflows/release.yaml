@@ -21,6 +21,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    defaults:
+      run:
+        shell: nix develop .#ci --command bash -eo pipefail {0}
     steps:
     - uses: actions/checkout@v4
     - uses: cachix/install-nix-action@v31
@@ -37,7 +40,8 @@ jobs:
           echo "::error::Invalid crate name '$crate' from tag $GITHUB_REF_NAME"
           exit 1
         fi
-        actual=$(nix develop .#ci --command bash -c "cd crates && cargo pkgid -p $crate" | sed 's/.*@//')
+        cd crates
+        actual=$(cargo pkgid -p "$crate" | sed 's/.*@//')
         if [ "$actual" != "$version" ]; then
           echo "::error::Tag $GITHUB_REF_NAME does not match $crate@$actual"
           exit 1
@@ -47,6 +51,6 @@ jobs:
     - uses: rust-lang/crates-io-auth-action@v1
       id: auth
 
-    - run: nix develop .#ci --command bash -c "cd crates && cargo publish --locked -p ${{ steps.crate.outputs.name }}"
+    - run: cd crates && cargo publish --locked -p "${{ steps.crate.outputs.name }}"
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
