@@ -59,6 +59,31 @@ jobs:
     - run: cd crates && cargo check --target wasm32-unknown-unknown --workspace --exclude kohaku-fork-kit --exclude kohaku-tor-rpc --exclude kohaku-tornadocash-ffi --lib
     - run: cd crates && cargo clippy --target wasm32-unknown-unknown --workspace --exclude kohaku-fork-kit --exclude kohaku-tor-rpc --exclude kohaku-tornadocash-ffi --lib -- -D warnings
 
+  test-dart:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: nix develop .#dart --command bash -eo pipefail {0}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: cachix/install-nix-action@v31
+    - uses: nix-community/cache-nix-action@v7
+      with:
+        primary-key: nix-dart-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: "crates"
+
+    - name: Build nix shell
+      run: "true"
+    - run: cd crates/tornadocash/ffi && rustup toolchain install
+    - run: >-
+        cd crates && cargo build -p kohaku-tornadocash-ffi
+        && cargo run -p kohaku-tornadocash-ffi-bindgen --
+        target/debug/libkohaku_tornadocash_ffi.so ../bindings/dart/kohaku_tornadocash/lib/src
+    - run: cd bindings/dart/kohaku_tornadocash && dart pub get && dart test
+
   check-macos:
     runs-on: macos-latest
     defaults:

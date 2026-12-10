@@ -1,0 +1,18 @@
+name: kohaku_tornadocash
+description: Dart bindings for the kohaku Tornado Cash SDK.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  code_assets: ^1.2.1
+  ffi: ^2.1.4
+  hooks: ^2.0.2
+  # Exact: later versions need hooks ^2.1.0, which needs a newer `meta` than
+  # Flutter 3.41 pins, and the hook uses its experimental `extraCargo*` options.
+  native_toolchain_rust: 1.0.4+0
+
+dev_dependencies:
+  test: ^1.26.2

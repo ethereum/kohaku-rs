@@ -1,0 +1,16 @@
+[package]
+name = "kohaku-tornadocash-ffi-bindgen"
+version = "0.0.1"
+edition = "2024"
+description = "Generates the Dart bindings for kohaku-tornadocash-ffi"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow = { workspace = true }
+camino = "1.2"
+uniffi-dart = { git = "https://github.com/Uniffi-Dart/uniffi-dart", tag = "v0.2.1+v0.31.2" }
+
+[lints]
+workspace = true

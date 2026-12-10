@@ -1,0 +1,3 @@
+[bindings.dart]
+cdylib_name = "kohaku_tornadocash_ffi"
+package_name = "kohaku_tornadocash"

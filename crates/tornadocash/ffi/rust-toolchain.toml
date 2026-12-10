@@ -1,0 +1,12 @@
+# Read by the Dart build hook (native_toolchain_rust), which builds the crate
+# with rustup for each target listed here. The channel matches flake.nix.
+[toolchain]
+channel = "1.98.0"
+targets = [
+    "aarch64-apple-darwin",
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+    "aarch64-linux-android",
+    "x86_64-linux-android",
+    "x86_64-unknown-linux-gnu",
+]
