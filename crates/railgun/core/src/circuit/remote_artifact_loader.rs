@@ -132,7 +132,15 @@ impl RemoteArtifactLoader {
         if let Some(cached) = self.cache.lock().unwrap().get(url) {
             return Ok(cached);
         }
-        let data = self.client.get(url).send().await?.bytes().await?.to_vec();
+        let data = self
+            .client
+            .get(url)
+            .send()
+            .await?
+            .error_for_status()?
+            .bytes()
+            .await?
+            .to_vec();
         self.cache
             .lock()
             .unwrap()
@@ -145,4 +153,63 @@ fn decompress(data: &[u8]) -> Result<Vec<u8>, std::io::Error> {
     let mut out = Vec::new();
     brotli::BrotliDecompress(&mut &data[..], &mut out)?;
     Ok(out)
+}
+
+#[cfg(all(test, native))]
+mod tests {
+    use std::{io::Read, time::Duration};
+
+    use tokio::{
+        io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+        net::TcpListener,
+    };
+
+    use super::*;
+
+    #[tokio::test]
+    async fn failed_artifact_response_is_not_cached() {
+        let artifact = b"test WASM artifact";
+        let mut compressed = Vec::new();
+        brotli::CompressorReader::new(artifact.as_slice(), 4096, 4, 22)
+            .read_to_end(&mut compressed)
+            .unwrap();
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            for (status, body) in [
+                ("503 Service Unavailable", b"try again".as_slice()),
+                ("200 OK", compressed.as_slice()),
+            ] {
+                let (socket, _) = listener.accept().await.unwrap();
+                let mut lines = BufReader::new(socket).lines();
+                while !lines.next_line().await.unwrap().unwrap().is_empty() {}
+                let mut socket = lines.into_inner().into_inner();
+                let headers = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                socket.write_all(headers.as_bytes()).await.unwrap();
+                socket.write_all(body).await.unwrap();
+            }
+        });
+
+        let loader = RemoteArtifactLoader {
+            client: reqwest::Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_secs(5))
+                .build()
+                .unwrap(),
+            ..RemoteArtifactLoader::new(&base_url)
+        };
+        let first = loader.load_wasm("test").await;
+        let second = loader.load_wasm("test").await;
+        assert!(
+            matches!(&first, Err(RemoteArtifactLoaderError::HttpError(err))
+                if err.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE)),
+            "expected an HTTP 503 followed by a successful retry, got {first:?} and {second:?}"
+        );
+        assert_eq!(second.unwrap(), artifact);
+        server.await.unwrap();
+    }
 }
