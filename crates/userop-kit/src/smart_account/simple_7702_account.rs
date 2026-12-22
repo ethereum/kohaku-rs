@@ -104,7 +104,7 @@ impl SmartAccount for Simple7702Account {
         ECDSA_STUB_SIGNATURE.clone()
     }
 
-    fn encode_calls(calls: &[Call]) -> Bytes {
+    fn encode_calls(&self, calls: &[Call]) -> Bytes {
         encode_execute_batch(calls)
     }
 }

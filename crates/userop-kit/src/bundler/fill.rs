@@ -32,7 +32,7 @@ pub async fn fill_user_operation<B: Bundler, S: SmartAccount + ?Sized>(
         nonce,
         factory,
         factory_data,
-        call_data: S::encode_calls(&request.calls),
+        call_data: account.encode_calls(&request.calls),
         max_fee_per_gas,
         max_priority_fee_per_gas,
         paymaster,

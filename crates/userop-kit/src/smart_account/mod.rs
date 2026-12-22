@@ -90,7 +90,7 @@ pub trait SmartAccount: MaybeSync {
     fn stub_signature(&self) -> Bytes;
 
     /// Encodes `calls` using the account's execution ABI.
-    fn encode_calls(calls: &[Call]) -> Bytes;
+    fn encode_calls(&self, calls: &[Call]) -> Bytes;
 }
 
 /// An error reading or initializing a smart account.
