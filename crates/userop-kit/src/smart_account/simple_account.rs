@@ -1,24 +1,24 @@
 //! SimpleAccount v0.8 accounts deployed directly or through SimpleAccountFactory.
 
-use alloy::{
-    primitives::{Address, Bytes, U256},
-    providers::{DynProvider, Provider},
-};
+use std::sync::Arc;
+
+use alloy::primitives::{Address, Bytes, U256};
 use alloy_sol_types::SolCall;
 
 use crate::{
     abis::simple_account_factory::SimpleAccountFactory,
     entry_point::ENTRY_POINT_08,
+    provider::ChainReader,
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
-        shared::{encode_execute_batch, entry_point_nonce},
+        shared::{encode_execute_batch, entry_point_nonce, resolve_address},
     },
 };
 
 /// A SimpleAccount implementation for the v0.8 EntryPoint.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SimpleAccount {
-    provider: DynProvider,
+    reader: Arc<dyn ChainReader>,
     address: Address,
     chain_id: u64,
     deployment: Option<(Address, Bytes)>,
@@ -26,9 +26,9 @@ pub struct SimpleAccount {
 
 impl SimpleAccount {
     /// Uses an account already deployed at `address`.
-    pub fn new(provider: DynProvider, address: Address, chain_id: u64) -> Self {
+    pub fn new(provider: impl ChainReader + 'static, address: Address, chain_id: u64) -> Self {
         Self {
-            provider,
+            reader: Arc::new(provider),
             address,
             chain_id,
             deployment: None,
@@ -43,25 +43,24 @@ impl SimpleAccount {
     /// # Errors
     /// Returns an error if the factory address lookup fails or cannot be decoded.
     pub async fn from_factory(
-        provider: DynProvider,
+        reader: impl ChainReader + 'static,
         factory: Address,
         owner: Address,
         salt: U256,
         chain_id: u64,
     ) -> Result<Self, SmartAccountError> {
-        let address = SimpleAccountFactory::new(factory, &provider)
-            .getAddress(owner, salt)
-            .call()
-            .await?;
-        let data = SimpleAccountFactory::createAccountCall::new((owner, salt))
+        let reader = Arc::new(reader);
+
+        let address = resolve_address(&*reader, factory, owner, salt).await?;
+        let calldata = SimpleAccountFactory::createAccountCall::new((owner, salt))
             .abi_encode()
             .into();
 
         Ok(Self {
-            provider,
+            reader,
             address,
             chain_id,
-            deployment: Some((factory, data)),
+            deployment: Some((factory, calldata)),
         })
     }
 }
@@ -82,7 +81,7 @@ impl SmartAccount for SimpleAccount {
     }
 
     async fn nonce(&self) -> Result<U256, SmartAccountError> {
-        entry_point_nonce(&self.provider, ENTRY_POINT_08, self.address).await
+        entry_point_nonce(&*self.reader, ENTRY_POINT_08, self.address).await
     }
 
     async fn init(&self) -> Result<AccountInit, SmartAccountError> {
@@ -90,7 +89,7 @@ impl SmartAccount for SimpleAccount {
             return Ok(AccountInit::None);
         };
 
-        if self.provider.get_code_at(self.address).await?.is_empty() {
+        if self.reader.get_code_at(self.address).await?.is_empty() {
             Ok(AccountInit::Factory {
                 factory: *factory,
                 data: data.clone(),
@@ -111,7 +110,11 @@ impl SmartAccount for SimpleAccount {
 
 #[cfg(all(test, native))]
 mod tests {
-    use alloy::{providers::ProviderBuilder, sol_types::SolValue, transports::mock::Asserter};
+    use alloy::{
+        providers::{Provider, ProviderBuilder},
+        sol_types::SolValue,
+        transports::mock::Asserter,
+    };
 
     use super::*;
     #[tokio::test]
@@ -142,7 +145,7 @@ mod tests {
         let owner = Address::repeat_byte(0x44);
         let salt = U256::from(3);
         mock.push_success(&Bytes::from(Address::repeat_byte(0x99).abi_encode()));
-        let account = SimpleAccount::from_factory(provider.erased(), factory, owner, salt, 1)
+        let account = SimpleAccount::from_factory(provider, factory, owner, salt, 1)
             .await
             .unwrap();
         mock.push_success(&Bytes::new());
@@ -165,7 +168,7 @@ mod tests {
         let provider = ProviderBuilder::new().connect_mocked_client(mock.clone());
         mock.push_success(&Bytes::from(Address::repeat_byte(0x99).abi_encode()));
         let account = SimpleAccount::from_factory(
-            provider.erased(),
+            provider,
             Address::repeat_byte(0x88),
             Address::repeat_byte(0x44),
             U256::ZERO,

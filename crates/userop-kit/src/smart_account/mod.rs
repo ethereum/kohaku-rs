@@ -13,6 +13,8 @@ mod simple_account;
 pub use simple_7702_account::{SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account};
 pub use simple_account::SimpleAccount;
 
+use crate::provider::ReaderError;
+
 /// The conventional 65-byte stub signature for estimating ECDSA account validation.
 pub const ECDSA_STUB_SIGNATURE: Bytes = bytes!(
     "0xfffffffffffffffffffffffffffffff0000000000000000000000000000000007aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1c"
@@ -97,13 +99,13 @@ pub trait SmartAccount: MaybeSync {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum SmartAccountError {
-    #[error("Provider error: {0}")]
-    ProviderError(#[from] alloy::transports::RpcError<alloy::transports::TransportErrorKind>),
-    #[error("Contract call error: {0}")]
-    ContractError(#[from] alloy::contract::Error),
     /// The account is delegated to an implementation other than its own.
     #[error("Account is already delegated to {0}")]
     AlreadyDelegated(Address),
+    #[error("Reader error: {0}")]
+    Reader(#[from] ReaderError),
+    #[error("Solidity error: {0}")]
+    Sol(#[from] alloy_sol_types::Error),
     #[error(transparent)]
     Other(Box<dyn std::error::Error + Send + Sync>),
 }

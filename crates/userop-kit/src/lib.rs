@@ -4,6 +4,7 @@
 mod abis;
 pub mod bundler;
 mod entry_point;
+pub mod provider;
 mod signable_user_operation;
 mod signed_user_operation;
 pub mod smart_account;
