@@ -37,12 +37,12 @@ pub async fn resolve_address<P: Provider>(
     owner: Address,
     salt: U256,
 ) -> Result<Address, SmartAccountError> {
-    let calldata = SimpleAccountFactory::createAccountCall::new((owner, salt)).abi_encode();
+    let calldata = SimpleAccountFactory::getAddressCall::new((owner, salt)).abi_encode();
     let ret = provider
         .call(factory, &calldata)
         .await
         .map_err(SmartAccountError::Other)?;
-    let address = SimpleAccountFactory::createAccountCall::abi_decode_returns(&ret)
+    let address = SimpleAccountFactory::getAddressCall::abi_decode_returns(&ret)
         .map_err(SmartAccountError::other)?;
 
     Ok(address)
