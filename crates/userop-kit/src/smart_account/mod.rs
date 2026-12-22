@@ -102,8 +102,8 @@ pub enum SmartAccountError {
     /// The account is delegated to an implementation other than its own.
     #[error("Account is already delegated to {0}")]
     AlreadyDelegated(Address),
-    #[error("Provider error: {0}")]
-    Provider(#[from] ReaderError),
+    #[error("Reader error: {0}")]
+    Reader(#[from] ReaderError),
     #[error("Solidity error: {0}")]
     Sol(#[from] alloy_sol_types::Error),
     #[error(transparent)]
