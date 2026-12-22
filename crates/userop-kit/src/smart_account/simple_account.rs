@@ -1,12 +1,14 @@
 //! SimpleAccount v0.8 accounts deployed directly or through SimpleAccountFactory.
 
+use std::sync::Arc;
+
 use alloy::primitives::{Address, Bytes, U256};
 use alloy_sol_types::SolCall;
 
 use crate::{
     abis::simple_account_factory::SimpleAccountFactory,
     entry_point::ENTRY_POINT_08,
-    provider::{DynProvider, Provider},
+    provider::ChainReader,
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
         shared::{encode_execute_batch, entry_point_nonce, resolve_address},
@@ -16,7 +18,7 @@ use crate::{
 /// A SimpleAccount implementation for the v0.8 EntryPoint.
 #[derive(Clone)]
 pub struct SimpleAccount {
-    provider: DynProvider,
+    reader: Arc<dyn ChainReader>,
     address: Address,
     chain_id: u64,
     deployment: Option<(Address, Bytes)>,
@@ -24,9 +26,9 @@ pub struct SimpleAccount {
 
 impl SimpleAccount {
     /// Uses an account already deployed at `address`.
-    pub fn new(provider: impl Into<DynProvider>, address: Address, chain_id: u64) -> Self {
+    pub fn new(provider: impl ChainReader + 'static, address: Address, chain_id: u64) -> Self {
         Self {
-            provider: provider.into(),
+            reader: Arc::new(provider),
             address,
             chain_id,
             deployment: None,
@@ -41,21 +43,21 @@ impl SimpleAccount {
     /// # Errors
     /// Returns an error if the factory address lookup fails or cannot be decoded.
     pub async fn from_factory(
-        provider: impl Into<DynProvider>,
+        reader: impl ChainReader + 'static,
         factory: Address,
         owner: Address,
         salt: U256,
         chain_id: u64,
     ) -> Result<Self, SmartAccountError> {
-        let provider = provider.into();
+        let reader = Arc::new(reader);
 
-        let address = resolve_address(&provider, factory, owner, salt).await?;
+        let address = resolve_address(&*reader, factory, owner, salt).await?;
         let calldata = SimpleAccountFactory::createAccountCall::new((owner, salt))
             .abi_encode()
             .into();
 
         Ok(Self {
-            provider,
+            reader,
             address,
             chain_id,
             deployment: Some((factory, calldata)),
@@ -79,7 +81,7 @@ impl SmartAccount for SimpleAccount {
     }
 
     async fn nonce(&self) -> Result<U256, SmartAccountError> {
-        entry_point_nonce(&self.provider, ENTRY_POINT_08, self.address).await
+        entry_point_nonce(&*self.reader, ENTRY_POINT_08, self.address).await
     }
 
     async fn init(&self) -> Result<AccountInit, SmartAccountError> {
@@ -87,7 +89,7 @@ impl SmartAccount for SimpleAccount {
             return Ok(AccountInit::None);
         };
 
-        if self.provider.get_code_at(self.address).await?.is_empty() {
+        if self.reader.get_code_at(self.address).await?.is_empty() {
             Ok(AccountInit::Factory {
                 factory: *factory,
                 data: data.clone(),

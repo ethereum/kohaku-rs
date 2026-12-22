@@ -1,5 +1,7 @@
 //! EIP-7702 accounts using the Simple7702 execution ABI.
 
+use std::sync::Arc;
+
 use alloy::{
     primitives::{Address, Bytes, U256, address},
     rpc::types::Authorization,
@@ -7,7 +9,7 @@ use alloy::{
 
 use crate::{
     entry_point::ENTRY_POINT_08,
-    provider::{DynProvider, Provider},
+    provider::ChainReader,
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
         shared::{account_authorization, encode_execute_batch, entry_point_nonce},
@@ -25,7 +27,7 @@ pub const SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08: Address =
 pub struct Simple7702Account {
     owner: Address,
     chain_id: u64,
-    provider: DynProvider,
+    provider: Arc<dyn ChainReader>,
     implementation: Address,
     redelegate: bool,
 }
@@ -36,7 +38,7 @@ impl Simple7702Account {
     /// The implementation must support Simple7702Account's v0.8 EIP-712
     /// signature validation and atomic execution ABI.
     pub fn new(
-        provider: impl Into<DynProvider>,
+        provider: impl ChainReader + 'static,
         owner: Address,
         implementation: Address,
         chain_id: u64,
@@ -44,7 +46,7 @@ impl Simple7702Account {
         Self {
             owner,
             chain_id,
-            provider: provider.into(),
+            provider: Arc::new(provider),
             implementation,
             redelegate: false,
         }
@@ -78,11 +80,11 @@ impl SmartAccount for Simple7702Account {
     }
 
     async fn nonce(&self) -> Result<U256, SmartAccountError> {
-        entry_point_nonce(&self.provider, ENTRY_POINT_08, self.owner).await
+        entry_point_nonce(&*self.provider, ENTRY_POINT_08, self.owner).await
     }
 
     async fn init(&self) -> Result<AccountInit, SmartAccountError> {
-        let auth_address = account_authorization(&self.provider, self.owner).await?;
+        let auth_address = account_authorization(&*self.provider, self.owner).await?;
 
         match auth_address {
             Some(address) if address == self.implementation => return Ok(AccountInit::None),

@@ -13,7 +13,7 @@ mod simple_account;
 pub use simple_7702_account::{SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account};
 pub use simple_account::SimpleAccount;
 
-use crate::provider::ProviderError;
+use crate::provider::ReaderError;
 
 /// The conventional 65-byte stub signature for estimating ECDSA account validation.
 pub const ECDSA_STUB_SIGNATURE: Bytes = bytes!(
@@ -103,7 +103,7 @@ pub enum SmartAccountError {
     #[error("Account is already delegated to {0}")]
     AlreadyDelegated(Address),
     #[error("Provider error: {0}")]
-    Provider(#[from] ProviderError),
+    Provider(#[from] ReaderError),
     #[error("Solidity error: {0}")]
     Sol(#[from] alloy_sol_types::Error),
     #[error(transparent)]

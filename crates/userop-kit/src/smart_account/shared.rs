@@ -6,15 +6,15 @@ use crate::{
         base_account::BaseAccount, entry_point::EntryPoint,
         simple_account_factory::SimpleAccountFactory,
     },
-    provider::Provider,
+    provider::ChainReader,
     smart_account::{Call, SmartAccountError},
 };
 
 const DELEGATION_PREFIX: [u8; 3] = [0xef, 0x01, 0x00];
 
 /// Reads `sender`'s key-0 nonce from `entry_point`.
-pub async fn entry_point_nonce<P: Provider>(
-    provider: &P,
+pub async fn entry_point_nonce(
+    provider: &dyn ChainReader,
     entry_point: Address,
     sender: Address,
 ) -> Result<U256, SmartAccountError> {
@@ -27,8 +27,8 @@ pub async fn entry_point_nonce<P: Provider>(
 }
 
 /// Resolves the address of a SimpleAccount deployed through a factory.
-pub async fn resolve_address<P: Provider>(
-    provider: &P,
+pub async fn resolve_address(
+    provider: &dyn ChainReader,
     factory: Address,
     owner: Address,
     salt: U256,
@@ -64,8 +64,8 @@ pub fn encode_execute_batch(calls: &[Call]) -> Bytes {
 /// Returns the EOA `account`'s authorization address.
 ///
 /// Returns None if `account` is not 7702-delegated.
-pub async fn account_authorization<P: Provider>(
-    provider: &P,
+pub async fn account_authorization(
+    provider: &dyn ChainReader,
     address: Address,
 ) -> Result<Option<Address>, SmartAccountError> {
     let code = provider.get_code_at(address).await?;
