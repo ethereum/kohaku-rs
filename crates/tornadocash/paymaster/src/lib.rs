@@ -93,7 +93,7 @@ impl<B: Bundler> TornadoPaymasterExt for B {
         let denomination = U256::from(pool.amount_wei);
 
         let fees = self.gas_price().await?;
-        let request = UserOperationRequest::<S::Call>::default()
+        let request = UserOperationRequest::default()
             .with_max_fee_per_gas(fees.max_fee_per_gas)
             .with_max_priority_fee_per_gas(fees.max_priority_fee_per_gas);
 

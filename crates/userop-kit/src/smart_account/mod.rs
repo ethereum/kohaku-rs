@@ -64,9 +64,6 @@ pub struct Call {
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
 pub trait SmartAccount: MaybeSync {
-    /// One call in this account's execution ABI.
-    type Call: Clone + Send + Sync;
-
     /// Returns the UserOperation sender address.
     fn address(&self) -> Address;
 
@@ -93,7 +90,7 @@ pub trait SmartAccount: MaybeSync {
     fn stub_signature(&self) -> Bytes;
 
     /// Encodes `calls` using the account's execution ABI.
-    fn encode_calls(calls: &[Self::Call]) -> Bytes;
+    fn encode_calls(calls: &[Call]) -> Bytes;
 }
 
 /// An error reading or initializing a smart account.

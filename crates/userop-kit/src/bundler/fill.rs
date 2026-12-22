@@ -13,7 +13,7 @@ use crate::{
 pub async fn fill_user_operation<B: Bundler, S: SmartAccount + ?Sized>(
     bundler: &B,
     account: &S,
-    request: UserOperationRequest<S::Call>,
+    request: UserOperationRequest,
 ) -> Result<SignableUserOperation, PrepareUserOperationError> {
     let (
         nonce,
@@ -59,9 +59,9 @@ async fn account_init<S: SmartAccount + ?Sized>(
     })
 }
 
-async fn gas_fees<B: Bundler, C>(
+async fn gas_fees<B: Bundler>(
     bundler: &B,
-    request: &UserOperationRequest<C>,
+    request: &UserOperationRequest,
 ) -> Result<(u128, u128), PrepareUserOperationError> {
     match (request.max_fee_per_gas, request.max_priority_fee_per_gas) {
         (Some(max_fee), Some(priority_fee)) => Ok((max_fee, priority_fee)),
@@ -75,20 +75,17 @@ async fn gas_fees<B: Bundler, C>(
     }
 }
 
-fn stub_signature<S: SmartAccount + ?Sized>(
-    account: &S,
-    request: &UserOperationRequest<S::Call>,
-) -> Bytes {
+fn stub_signature<S: SmartAccount + ?Sized>(account: &S, request: &UserOperationRequest) -> Bytes {
     request
         .stub_signature
         .clone()
         .unwrap_or_else(|| account.stub_signature())
 }
 
-async fn fill_gas_limits<B: Bundler, C>(
+async fn fill_gas_limits<B: Bundler>(
     bundler: &B,
     signable_user_op: &mut SignableUserOperation,
-    request: &UserOperationRequest<C>,
+    request: &UserOperationRequest,
 ) -> Result<(), PrepareUserOperationError> {
     let gas_limits = match request.gas_limits {
         Some(limits) => limits,
@@ -136,7 +133,7 @@ mod tests {
             max_priority_fee_per_gas: 10,
         };
         mock.push_success(&json!({ "slow": estimate, "standard": estimate, "fast": estimate }));
-        let request = UserOperationRequest::<()>::new().with_max_fee_per_gas(200);
+        let request = UserOperationRequest::new().with_max_fee_per_gas(200);
 
         let fees = gas_fees(&bundler, &request).await.unwrap();
 
@@ -156,7 +153,7 @@ mod tests {
         });
         let mut op = SignableUserOperation::new(UserOperation::default(), Address::ZERO, 1);
 
-        fill_gas_limits(&bundler, &mut op, &UserOperationRequest::<()>::new())
+        fill_gas_limits(&bundler, &mut op, &UserOperationRequest::new())
             .await
             .unwrap();
 

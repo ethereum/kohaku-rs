@@ -60,8 +60,6 @@ impl<P: Provider> Simple7702Account<P> {
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
 impl<P: Provider> SmartAccount for Simple7702Account<P> {
-    type Call = Call;
-
     fn entry_point(&self) -> Address {
         ENTRY_POINT_08
     }
@@ -101,7 +99,7 @@ impl<P: Provider> SmartAccount for Simple7702Account<P> {
         ECDSA_STUB_SIGNATURE.clone()
     }
 
-    fn encode_calls(calls: &[Self::Call]) -> Bytes {
+    fn encode_calls(calls: &[Call]) -> Bytes {
         encode_execute_batch(calls)
     }
 }
