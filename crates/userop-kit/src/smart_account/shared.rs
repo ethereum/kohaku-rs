@@ -1,11 +1,12 @@
-use alloy::{
-    primitives::{Address, Bytes, U256, aliases::U192},
-    providers::Provider,
-};
+use alloy::primitives::{Address, Bytes, U256, aliases::U192};
 use alloy_sol_types::SolCall;
 
 use crate::{
-    abis::{base_account::BaseAccount, entry_point::EntryPoint},
+    abis::{
+        base_account::BaseAccount, entry_point::EntryPoint,
+        simple_account_factory::SimpleAccountFactory,
+    },
+    provider::Provider,
     smart_account::{Call, SmartAccountError},
 };
 
@@ -17,10 +18,34 @@ pub async fn entry_point_nonce<P: Provider>(
     entry_point: Address,
     sender: Address,
 ) -> Result<U256, SmartAccountError> {
-    Ok(EntryPoint::new(entry_point, provider)
-        .getNonce(sender, U192::ZERO)
-        .call()
-        .await?)
+    let calldata = EntryPoint::getNonceCall::new((sender, U192::ZERO)).abi_encode();
+    let ret = provider
+        .call(entry_point, &calldata)
+        .await
+        .map_err(SmartAccountError::Other)?;
+
+    let nonce =
+        EntryPoint::getNonceCall::abi_decode_returns(&ret).map_err(SmartAccountError::other)?;
+
+    Ok(nonce)
+}
+
+/// Resolves the address of a SimpleAccount deployed through a factory.
+pub async fn resolve_address<P: Provider>(
+    provider: &P,
+    factory: Address,
+    owner: Address,
+    salt: U256,
+) -> Result<Address, SmartAccountError> {
+    let calldata = SimpleAccountFactory::createAccountCall::new((owner, salt)).abi_encode();
+    let ret = provider
+        .call(factory, &calldata)
+        .await
+        .map_err(SmartAccountError::Other)?;
+    let address = SimpleAccountFactory::createAccountCall::abi_decode_returns(&ret)
+        .map_err(SmartAccountError::other)?;
+
+    Ok(address)
 }
 
 /// Encodes `calls` as `executeBatch(Call[])`, or empty calldata when there are none.
@@ -51,7 +76,10 @@ pub async fn account_authorization<P: Provider>(
     provider: &P,
     address: Address,
 ) -> Result<Option<Address>, SmartAccountError> {
-    let code = provider.get_code_at(address).await?;
+    let code = provider
+        .get_code_at(address)
+        .await
+        .map_err(SmartAccountError::Other)?;
 
     if code.len() == DELEGATION_PREFIX.len() + Address::len_bytes()
         && code.starts_with(&DELEGATION_PREFIX)

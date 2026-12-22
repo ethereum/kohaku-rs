@@ -97,13 +97,18 @@ pub trait SmartAccount: MaybeSync {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum SmartAccountError {
-    #[error("Provider error: {0}")]
-    ProviderError(#[from] alloy::transports::RpcError<alloy::transports::TransportErrorKind>),
-    #[error("Contract call error: {0}")]
-    ContractError(#[from] alloy::contract::Error),
     /// The account is delegated to an implementation other than its own.
     #[error("Account is already delegated to {0}")]
     AlreadyDelegated(Address),
     #[error(transparent)]
     Other(Box<dyn std::error::Error + Send + Sync>),
+}
+
+impl SmartAccountError {
+    pub fn other<E>(err: E) -> Self
+    where
+        E: std::error::Error + Send + Sync + 'static,
+    {
+        SmartAccountError::Other(Box::new(err))
+    }
 }

@@ -2,12 +2,12 @@
 
 use alloy::{
     primitives::{Address, Bytes, U256, address},
-    providers::{DynProvider, Provider},
     rpc::types::Authorization,
 };
 
 use crate::{
     entry_point::ENTRY_POINT_08,
+    provider::{DynProvider, Provider},
     smart_account::{
         AccountInit, Call, ECDSA_STUB_SIGNATURE, SmartAccount, SmartAccountError,
         shared::{account_authorization, encode_execute_batch, entry_point_nonce},
@@ -36,7 +36,7 @@ impl Simple7702Account {
     /// The implementation must support Simple7702Account's v0.8 EIP-712
     /// signature validation and atomic execution ABI.
     pub fn new(
-        provider: DynProvider,
+        provider: impl Into<DynProvider>,
         owner: Address,
         implementation: Address,
         chain_id: u64,
@@ -44,7 +44,7 @@ impl Simple7702Account {
         Self {
             owner,
             chain_id,
-            provider,
+            provider: provider.into(),
             implementation,
             redelegate: false,
         }
@@ -92,7 +92,11 @@ impl SmartAccount for Simple7702Account {
             _ => {}
         }
 
-        let nonce = self.provider.get_transaction_count(self.owner).await?;
+        let nonce = self
+            .provider
+            .get_transaction_count(self.owner)
+            .await
+            .map_err(SmartAccountError::Other)?;
         Ok(AccountInit::Eip7702(Authorization {
             chain_id: U256::from(self.chain_id),
             address: self.implementation,
@@ -126,12 +130,8 @@ mod tests {
         let mock = Asserter::new();
         let provider = ProviderBuilder::new().connect_mocked_client(mock.clone());
         let implementation = Address::repeat_byte(0x77);
-        let account = Simple7702Account::new(
-            provider.erased(),
-            Address::repeat_byte(0x44),
-            implementation,
-            1,
-        );
+        let account =
+            Simple7702Account::new(provider, Address::repeat_byte(0x44), implementation, 1);
         mock.push_success(&Bytes::new());
         mock.push_success(&"0x9");
 
@@ -148,12 +148,8 @@ mod tests {
         let mock = Asserter::new();
         let provider = ProviderBuilder::new().connect_mocked_client(mock.clone());
         let implementation = Address::repeat_byte(0x77);
-        let account = Simple7702Account::new(
-            provider.erased(),
-            Address::repeat_byte(0x44),
-            implementation,
-            1,
-        );
+        let account =
+            Simple7702Account::new(provider, Address::repeat_byte(0x44), implementation, 1);
 
         mock.push_success(&delegation_code(implementation));
 
@@ -168,7 +164,7 @@ mod tests {
         let provider = ProviderBuilder::new().connect_mocked_client(mock.clone());
         let other = Address::repeat_byte(0x88);
         let account = Simple7702Account::new(
-            provider.erased(),
+            provider,
             Address::repeat_byte(0x44),
             Address::repeat_byte(0x77),
             1,
@@ -185,13 +181,9 @@ mod tests {
         let mock = Asserter::new();
         let provider = ProviderBuilder::new().connect_mocked_client(mock.clone());
         let implementation = Address::repeat_byte(0x77);
-        let account = Simple7702Account::new(
-            provider.erased(),
-            Address::repeat_byte(0x44),
-            implementation,
-            1,
-        )
-        .redelegate();
+        let account =
+            Simple7702Account::new(provider, Address::repeat_byte(0x44), implementation, 1)
+                .redelegate();
         mock.push_success(&delegation_code(Address::repeat_byte(0x88)));
         mock.push_success(&"0x9");
 
