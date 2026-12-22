@@ -6,11 +6,11 @@ use alloy::{
 use crate::{smart_account::Call, user_operation::UserOperationGasLimits};
 
 /// A UserOperation to be prepared for a smart account.
-#[derive(Debug, Clone)]
+#[derive(Debug, Default, Clone)]
 #[non_exhaustive]
-pub struct UserOperationRequest<C = Call> {
+pub struct UserOperationRequest {
     /// Calls the account executes, encoded with its execution ABI.
-    pub calls: Vec<C>,
+    pub calls: Vec<Call>,
     /// The paymaster and the data passed to it.
     pub paymaster: Option<(Address, Bytes)>,
     /// Gas limits. Estimated by the bundler when `None`.
@@ -23,14 +23,14 @@ pub struct UserOperationRequest<C = Call> {
     pub state_override: Option<StateOverride>,
 }
 
-impl<C> UserOperationRequest<C> {
+impl UserOperationRequest {
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Sets the calls the account executes.
     #[must_use]
-    pub fn with_calls(mut self, calls: impl IntoIterator<Item = C>) -> Self {
+    pub fn with_calls(mut self, calls: impl IntoIterator<Item = Call>) -> Self {
         self.calls = calls.into_iter().collect();
         self
     }
@@ -77,19 +77,5 @@ impl<C> UserOperationRequest<C> {
     pub fn with_state_override(mut self, state_override: StateOverride) -> Self {
         self.state_override = Some(state_override);
         self
-    }
-}
-
-impl<C> Default for UserOperationRequest<C> {
-    fn default() -> Self {
-        Self {
-            calls: Vec::new(),
-            paymaster: None,
-            gas_limits: None,
-            max_fee_per_gas: None,
-            max_priority_fee_per_gas: None,
-            stub_signature: None,
-            state_override: None,
-        }
     }
 }

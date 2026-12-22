@@ -36,7 +36,7 @@ pub trait Bundler: Clone + Send + Sync {
     async fn prepare<S: SmartAccount>(
         &self,
         account: &S,
-        request: UserOperationRequest<S::Call>,
+        request: UserOperationRequest,
     ) -> Result<SignableUserOperation, PrepareUserOperationError> {
         Ok(fill_user_operation(self, account, request).await?)
     }

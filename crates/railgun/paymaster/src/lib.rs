@@ -24,7 +24,7 @@ use kohaku_railgun::{
 use kohaku_userop_kit::{
     SignableUserOperation, UserOperationGasLimits, UserOperationRequest,
     bundler::{Bundler, PrepareUserOperationError},
-    smart_account::SmartAccount,
+    smart_account::{Call, SmartAccount},
 };
 use rand::CryptoRng;
 use serde::Serialize;
@@ -232,7 +232,7 @@ impl<'a> RailgunUserOps<'a> {
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
-        calldata: &[S::Call],
+        calldata: &[Call],
         fee: u128,
         gas: UserOpGas,
         rng: &mut impl CryptoRng,
@@ -255,7 +255,7 @@ impl<'a> RailgunUserOps<'a> {
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
-        calldata: &[S::Call],
+        calldata: &[Call],
         fee: u128,
         gas: UserOpGas,
         rng: &mut impl CryptoRng,
@@ -312,7 +312,7 @@ impl<'a> RailgunUserOps<'a> {
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
-        calldata: Vec<S::Call>,
+        calldata: Vec<Call>,
         gas: UserOpGas,
         rng: &mut impl CryptoRng,
     ) -> Result<(SignableUserOperation, SingleProofReport), UserOpError> {
@@ -426,7 +426,7 @@ impl<'a> RailgunUserOps<'a> {
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
-        calldata: &[S::Call],
+        calldata: &[Call],
         rng: &mut impl CryptoRng,
     ) -> Result<UserOpGas, UserOpError> {
         let mut fee = SEED_FEE;
@@ -485,7 +485,7 @@ impl<'a> RailgunUserOps<'a> {
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
-        calldata: Vec<S::Call>,
+        calldata: Vec<Call>,
         rng: &mut impl CryptoRng,
     ) -> Result<SignableUserOperation, UserOpError> {
         let gas = self
@@ -541,7 +541,7 @@ impl<'a> RailgunUserOps<'a> {
         operations: &Vec<ProvedOperation>,
         bundler: &B,
         sender: &S,
-        calldata: &[S::Call],
+        calldata: &[Call],
         privacy_paymaster: Address,
         railgun_fee_adapter: Address,
         fee_token: Address,
@@ -579,7 +579,7 @@ impl<'a> RailgunUserOps<'a> {
         sender: &S,
         fee_payer: Arc<dyn RailgunSigner>,
         fee_token: Address,
-        calldata: Vec<S::Call>,
+        calldata: Vec<Call>,
         rng: &mut impl CryptoRng,
     ) -> Result<SignableUserOperation, UserOpError> {
         let (privacy_paymaster, railgun_fee_adapter) = self.paymaster_contracts(fee_token)?;
