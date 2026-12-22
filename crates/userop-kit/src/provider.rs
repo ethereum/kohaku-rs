@@ -17,7 +17,13 @@ pub trait Provider: Send + Sync {
 }
 
 #[derive(Clone)]
-pub struct DynProvider(Arc<dyn Provider + 'static>);
+pub struct DynProvider(pub Arc<dyn Provider + 'static>);
+
+impl DynProvider {
+    pub fn new(p: impl Provider + 'static) -> Self {
+        DynProvider(Arc::new(p))
+    }
+}
 
 #[cfg_attr(native, async_trait::async_trait)]
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
