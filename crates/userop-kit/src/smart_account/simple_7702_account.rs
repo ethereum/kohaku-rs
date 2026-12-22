@@ -27,7 +27,7 @@ pub const SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08: Address =
 pub struct Simple7702Account {
     owner: Address,
     chain_id: u64,
-    provider: Arc<dyn ChainReader>,
+    reader: Arc<dyn ChainReader>,
     implementation: Address,
     redelegate: bool,
 }
@@ -38,7 +38,7 @@ impl Simple7702Account {
     /// The implementation must support Simple7702Account's v0.8 EIP-712
     /// signature validation and atomic execution ABI.
     pub fn new(
-        provider: impl ChainReader + 'static,
+        reader: impl ChainReader + 'static,
         owner: Address,
         implementation: Address,
         chain_id: u64,
@@ -46,7 +46,7 @@ impl Simple7702Account {
         Self {
             owner,
             chain_id,
-            provider: Arc::new(provider),
+            reader: Arc::new(reader),
             implementation,
             redelegate: false,
         }
@@ -61,6 +61,33 @@ impl Simple7702Account {
     pub fn redelegate(mut self) -> Self {
         self.redelegate = true;
         self
+    }
+
+    /// The authorization for a transaction the owner sends itself.
+    ///
+    /// Returns `None` if already delegated.
+    pub async fn self_authorization(&self) -> Result<Option<Authorization>, SmartAccountError> {
+        self.authorization(1).await
+    }
+
+    async fn authorization(
+        &self,
+        nonce_offset: u64,
+    ) -> Result<Option<Authorization>, SmartAccountError> {
+        match account_authorization(&*self.reader, self.owner).await? {
+            Some(current) if current == self.implementation => return Ok(None),
+            Some(current) if !self.redelegate => {
+                return Err(SmartAccountError::AlreadyDelegated(current));
+            }
+            _ => {}
+        }
+        let nonce = self.reader.get_transaction_count(self.owner).await? + nonce_offset;
+
+        Ok(Some(Authorization {
+            chain_id: U256::from(self.chain_id),
+            address: self.implementation,
+            nonce,
+        }))
     }
 }
 
@@ -80,26 +107,14 @@ impl SmartAccount for Simple7702Account {
     }
 
     async fn nonce(&self) -> Result<U256, SmartAccountError> {
-        entry_point_nonce(&*self.provider, ENTRY_POINT_08, self.owner).await
+        entry_point_nonce(&*self.reader, ENTRY_POINT_08, self.owner).await
     }
 
     async fn init(&self) -> Result<AccountInit, SmartAccountError> {
-        let auth_address = account_authorization(&*self.provider, self.owner).await?;
-
-        match auth_address {
-            Some(address) if address == self.implementation => return Ok(AccountInit::None),
-            Some(address) if !self.redelegate => {
-                return Err(SmartAccountError::AlreadyDelegated(address));
-            }
-            _ => {}
-        }
-
-        let nonce = self.provider.get_transaction_count(self.owner).await?;
-        Ok(AccountInit::Eip7702(Authorization {
-            chain_id: U256::from(self.chain_id),
-            address: self.implementation,
-            nonce,
-        }))
+        Ok(self
+            .authorization(0)
+            .await?
+            .map_or(AccountInit::None, AccountInit::Eip7702))
     }
 
     fn stub_signature(&self) -> Bytes {
