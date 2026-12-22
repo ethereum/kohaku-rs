@@ -13,6 +13,8 @@ mod simple_account;
 pub use simple_7702_account::{SIMPLE_7702_ACCOUNT_IMPLEMENTATION_V08, Simple7702Account};
 pub use simple_account::SimpleAccount;
 
+use crate::provider::ProviderError;
+
 /// The conventional 65-byte stub signature for estimating ECDSA account validation.
 pub const ECDSA_STUB_SIGNATURE: Bytes = bytes!(
     "0xfffffffffffffffffffffffffffffff0000000000000000000000000000000007aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1c"
@@ -100,15 +102,10 @@ pub enum SmartAccountError {
     /// The account is delegated to an implementation other than its own.
     #[error("Account is already delegated to {0}")]
     AlreadyDelegated(Address),
+    #[error("Provider error: {0}")]
+    Provider(#[from] ProviderError),
+    #[error("Solidity error: {0}")]
+    Sol(#[from] alloy_sol_types::Error),
     #[error(transparent)]
     Other(Box<dyn std::error::Error + Send + Sync>),
-}
-
-impl SmartAccountError {
-    pub fn other<E>(err: E) -> Self
-    where
-        E: std::error::Error + Send + Sync + 'static,
-    {
-        SmartAccountError::Other(Box::new(err))
-    }
 }

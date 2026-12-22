@@ -92,11 +92,7 @@ impl SmartAccount for Simple7702Account {
             _ => {}
         }
 
-        let nonce = self
-            .provider
-            .get_transaction_count(self.owner)
-            .await
-            .map_err(SmartAccountError::Other)?;
+        let nonce = self.provider.get_transaction_count(self.owner).await?;
         Ok(AccountInit::Eip7702(Authorization {
             chain_id: U256::from(self.chain_id),
             address: self.implementation,

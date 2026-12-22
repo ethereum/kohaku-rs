@@ -19,13 +19,9 @@ pub async fn entry_point_nonce<P: Provider>(
     sender: Address,
 ) -> Result<U256, SmartAccountError> {
     let calldata = EntryPoint::getNonceCall::new((sender, U192::ZERO)).abi_encode();
-    let ret = provider
-        .call(entry_point, &calldata)
-        .await
-        .map_err(SmartAccountError::Other)?;
+    let ret = provider.call(entry_point, &calldata).await?;
 
-    let nonce =
-        EntryPoint::getNonceCall::abi_decode_returns(&ret).map_err(SmartAccountError::other)?;
+    let nonce = EntryPoint::getNonceCall::abi_decode_returns(&ret)?;
 
     Ok(nonce)
 }
@@ -38,12 +34,8 @@ pub async fn resolve_address<P: Provider>(
     salt: U256,
 ) -> Result<Address, SmartAccountError> {
     let calldata = SimpleAccountFactory::getAddressCall::new((owner, salt)).abi_encode();
-    let ret = provider
-        .call(factory, &calldata)
-        .await
-        .map_err(SmartAccountError::Other)?;
-    let address = SimpleAccountFactory::getAddressCall::abi_decode_returns(&ret)
-        .map_err(SmartAccountError::other)?;
+    let ret = provider.call(factory, &calldata).await?;
+    let address = SimpleAccountFactory::getAddressCall::abi_decode_returns(&ret)?;
 
     Ok(address)
 }
@@ -76,10 +68,7 @@ pub async fn account_authorization<P: Provider>(
     provider: &P,
     address: Address,
 ) -> Result<Option<Address>, SmartAccountError> {
-    let code = provider
-        .get_code_at(address)
-        .await
-        .map_err(SmartAccountError::Other)?;
+    let code = provider.get_code_at(address).await?;
 
     if code.len() == DELEGATION_PREFIX.len() + Address::len_bytes()
         && code.starts_with(&DELEGATION_PREFIX)

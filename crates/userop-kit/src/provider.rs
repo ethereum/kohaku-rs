@@ -5,7 +5,7 @@ use alloy::{
     rpc::types::TransactionRequest,
 };
 
-pub type ProviderResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
+pub type ProviderResult<T> = Result<T, ProviderError>;
 
 /// A provider for userop-kit
 #[cfg_attr(native, async_trait::async_trait)]
@@ -18,6 +18,10 @@ pub trait Provider: Send + Sync {
 
 #[derive(Clone)]
 pub struct DynProvider(pub Arc<dyn Provider + 'static>);
+
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+pub struct ProviderError(#[from] pub Box<dyn std::error::Error + Send + Sync>);
 
 impl DynProvider {
     pub fn new(p: impl Provider + 'static) -> Self {
@@ -45,18 +49,27 @@ impl Provider for DynProvider {
 #[cfg_attr(wasm, async_trait::async_trait(?Send))]
 impl<P: alloy::providers::Provider> Provider for P {
     async fn get_code_at(&self, address: Address) -> ProviderResult<Bytes> {
-        Ok(self.get_code_at(address).await?)
+        Ok(self
+            .get_code_at(address)
+            .await
+            .map_err(|e| ProviderError(Box::new(e)))?)
     }
 
     async fn get_transaction_count(&self, address: Address) -> ProviderResult<u64> {
-        Ok(self.get_transaction_count(address).await?)
+        Ok(self
+            .get_transaction_count(address)
+            .await
+            .map_err(|e| ProviderError(Box::new(e)))?)
     }
 
     async fn call(&self, to: Address, data: &[u8]) -> ProviderResult<Bytes> {
         let request = TransactionRequest::default()
             .to(to)
             .input(data.to_vec().into());
-        Ok(self.call(request).await?)
+        Ok(self
+            .call(request)
+            .await
+            .map_err(|e| ProviderError(Box::new(e)))?)
     }
 }
 

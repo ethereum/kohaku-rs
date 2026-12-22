@@ -87,13 +87,7 @@ impl SmartAccount for SimpleAccount {
             return Ok(AccountInit::None);
         };
 
-        if self
-            .provider
-            .get_code_at(self.address)
-            .await
-            .map_err(SmartAccountError::Other)?
-            .is_empty()
-        {
+        if self.provider.get_code_at(self.address).await?.is_empty() {
             Ok(AccountInit::Factory {
                 factory: *factory,
                 data: data.clone(),
