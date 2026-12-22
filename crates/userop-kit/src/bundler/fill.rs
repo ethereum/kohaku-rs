@@ -117,7 +117,7 @@ mod tests {
     #[test]
     fn stub_signature_prefers_request_stub() {
         let (_, provider) = mocked_provider();
-        let account = SimpleAccount::new(provider, Address::repeat_byte(0x99), 1);
+        let account = SimpleAccount::new(provider.erased(), Address::repeat_byte(0x99), 1);
         let stub = Bytes::from_static(&[0xab; 4]);
         let request = UserOperationRequest::new().with_stub_signature(stub.clone());
 
