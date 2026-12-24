@@ -397,4 +397,48 @@ mod tests {
         let notes = account.unspent();
         assert_eq!(notes.len(), 1); // Should still have the original note
     }
+
+    /// A ciphertext that opens to a note other than the committed one is not credited.
+    #[test]
+    fn test_mismatched_commitment_is_dropped() {
+        let sender = PrivateKeySigner::new_evm(random(), random(), 1);
+        let recipient = PrivateKeySigner::new_evm(random(), random(), 1);
+        let asset = AssetId::erc20(address!("0xDEADDEADDEADDEADDEADDEADDEADDEADDEADDEAD"));
+        let rng = &mut rand::rng();
+        let transfer = |to: RailgunAddress, value| {
+            TransferNote::new(sender.viewing_key(), to, asset, value, random(), "")
+        };
+
+        let committed = transfer(sender.address(), 1);
+        let ciphertext = transfer(recipient.address(), 1_000).encrypt(rng).unwrap();
+        let transact = syncer::Transact {
+            tree_number: 0,
+            leaf_index: 0,
+            hash: committed.hash().into(),
+            ciphertext: ciphertext.clone().into(),
+            blinded_sender_viewing_key: *ciphertext.blindedSenderViewingKey,
+            blinded_receiver_viewing_key: *ciphertext.blindedReceiverViewingKey,
+            annotation_data: ciphertext.annotationData.to_vec(),
+        };
+
+        let committed = encrypt_shield(sender.address(), asset, 1_000, rng).unwrap();
+        let ciphertext = encrypt_shield(recipient.address(), asset, 1_000, rng)
+            .unwrap()
+            .ciphertext;
+        let shield = syncer::Shield {
+            tree_number: 0,
+            leaf_index: 1,
+            npk: committed.preimage.npk.into(),
+            token: committed.preimage.token.into(),
+            value: U256::from(committed.preimage.value),
+            ciphertext: ciphertext.clone().into(),
+            shield_key: *ciphertext.shieldKey,
+            hash: None,
+        };
+
+        let mut account = IndexedAccount::from_state(recipient, IndexedAccountState::default());
+        account.handle_transact_event(&transact).unwrap();
+        account.handle_shield_event(&shield).unwrap();
+        assert!(account.unspent().is_empty());
+    }
 }
