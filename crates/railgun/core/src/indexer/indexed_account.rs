@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use alloy::primitives::U256;
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info};
 
 use crate::{
     account::{address::RailgunAddress, signer::RailgunSigner},
@@ -107,23 +106,11 @@ impl IndexedAccount {
         if self.knows_position(event.tree_number, event.leaf_index) {
             return Ok(());
         }
-        let note = UtxoNote::decrypt_shield(self.signer.clone(), event);
-        let note = match note {
-            Err(NoteError::Aes(_)) => {
-                return Ok(());
-            }
-            Err(e) => {
-                debug!(
-                    "Failed to decrypt Shield note at tree {}, leaf {}: {}",
-                    event.tree_number, event.leaf_index, e
-                );
-                return Ok(());
-            }
-            Ok(n) => n,
-        };
-
-        info!(?note, "Decrypted Shield Note");
-        self.inner.notes.push(note);
+        // A match reveals ownership. Keep the note and its position out
+        // of tracing, including when a candidate fails to decrypt.
+        if let Ok(note) = UtxoNote::decrypt_shield(self.signer.clone(), event) {
+            self.inner.notes.push(note);
+        }
 
         Ok(())
     }
@@ -133,32 +120,16 @@ impl IndexedAccount {
         if self.knows_position(event.tree_number, event.leaf_index) {
             return Ok(());
         }
-        let note = UtxoNote::decrypt_transact(self.signer.clone(), event);
-
-        let note = match note {
+        match UtxoNote::decrypt_transact(self.signer.clone(), event) {
+            Ok(note) => self.inner.notes.push(note),
             Err(NoteError::Aes(_)) => {
                 // Not addressed to us. It may still be one of our own outputs.
                 if let Ok(Some(sent)) = SentNote::decrypt(&self.signer, event) {
-                    debug!(
-                        "Decrypted sent note at tree {}, leaf {}",
-                        sent.tree_number, sent.leaf_index
-                    );
                     self.inner.sent.push(sent);
                 }
-                return Ok(());
             }
-            Err(e) => {
-                debug!(
-                    "Failed to decrypt Transact note at tree {}, leaf {}: {}",
-                    event.tree_number, event.leaf_index, e
-                );
-                return Ok(());
-            }
-            Ok(n) => n,
-        };
-
-        info!(?note, "Decrypted Transact Note");
-        self.inner.notes.push(note);
+            Err(_) => {}
+        }
 
         Ok(())
     }
@@ -184,6 +155,33 @@ mod tests {
         caip::AssetId,
         note::{EncryptableNote, Note, encrypt::encrypt_shield, transfer::TransferNote},
     };
+
+    // A log line per match can identify a user's outputs even without the
+    // plaintext. Count events without formatting or retaining their fields.
+    #[cfg(native)]
+    #[test]
+    fn indexing_does_not_log_account_matches() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use tracing_subscriber::{Layer, layer::Context, prelude::*};
+
+        struct Counter(Arc<AtomicUsize>);
+        impl<S: tracing::Subscriber> Layer<S> for Counter {
+            fn on_event(&self, _: &tracing::Event<'_>, _: Context<'_, S>) {
+                self.0.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+
+        let count = Arc::new(AtomicUsize::new(0));
+        let subscriber = tracing_subscriber::registry().with(Counter(count.clone()));
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::trace!("subscriber control");
+            assert_eq!(count.swap(0, Ordering::Relaxed), 1);
+            test_event_handling();
+            test_sent_and_spent_tracking();
+            assert_eq!(count.load(Ordering::Relaxed), 0);
+        });
+    }
 
     /// The sender recovers npk and value of an output addressed to someone else,
     /// and spent notes are kept instead of dropped.
