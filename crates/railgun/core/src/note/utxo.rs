@@ -55,6 +55,8 @@ pub enum NoteError {
     TokenData(#[from] TokenDataError),
     #[error("Key error: {0}")]
     Key(#[from] KeyError),
+    #[error("Decrypted note does not match its on-chain commitment")]
+    CommitmentMismatch,
 }
 
 impl UtxoNote {
@@ -131,7 +133,7 @@ impl UtxoNote {
             ""
         };
 
-        Ok(UtxoNote::new(
+        let note = UtxoNote::new(
             transact.tree_number,
             transact.leaf_index,
             signer,
@@ -140,7 +142,8 @@ impl UtxoNote {
             random,
             memo,
             BlindedCommitmentType::Transact,
-        ))
+        );
+        note.matching(transact.hash.into())
     }
 
     /// Decrypts a shield note into a Note
@@ -158,7 +161,7 @@ impl UtxoNote {
         let mut random = [0u8; 16];
         random.copy_from_slice(&decrypted[0][..16]);
 
-        Ok(UtxoNote::new(
+        let note = UtxoNote::new(
             shield.tree_number,
             shield.leaf_index,
             signer,
@@ -167,7 +170,17 @@ impl UtxoNote {
             random,
             "",
             BlindedCommitmentType::Shield,
-        ))
+        );
+        note.matching(shield.hash())
+    }
+
+    /// The contract never checks a ciphertext against its commitment, so the sender can encrypt
+    /// any value next to an unrelated leaf.
+    fn matching(self, commitment: UtxoLeafHash) -> Result<Self, NoteError> {
+        if self.hash != commitment {
+            return Err(NoteError::CommitmentMismatch);
+        }
+        Ok(self)
     }
 }
 
