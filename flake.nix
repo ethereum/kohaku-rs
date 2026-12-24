@@ -97,6 +97,16 @@
               openssl
             ];
           };
+
+          # The Dart build hook builds the FFI crate with rustup. No other rustc
+          # may come first on PATH: under `rustup run` it would load the rustup
+          # toolchain's libraries.
+          dart = pkgs.mkShell {
+            packages = [
+              pkgs.rustup
+              pkgs.dart
+            ];
+          };
         };
       }
     );

@@ -16,6 +16,7 @@ members = [
     "tornadocash/circuit",
     "tornadocash/core",
     "tornadocash/ffi",
+    "tornadocash/ffi/bindgen",
     "tornadocash/keychain",
     "tornadocash/paymaster",
     "tornadocash/provider",
