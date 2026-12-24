@@ -1,9 +1,9 @@
-//! Foreign types that cross the FFI as `0x`-prefixed hex strings, in the same
-//! formats as the wasm crate.
+//! Foreign types that cross the FFI as strings: `0x`-prefixed hex in the same
+//! formats as the wasm crate, or decimal for integers wider than 64 bits.
 
-use std::array::TryFromSliceError;
+use std::{array::TryFromSliceError, str::FromStr};
 
-use alloy::primitives::{B256, Bytes};
+use alloy::primitives::{Address, B256, Bytes, U256};
 use kohaku_tornadocash::{Field, Nullifier, Secret};
 
 #[derive(Debug, thiserror::Error)]
@@ -21,6 +21,15 @@ pub(crate) enum HexError {
     InvalidField,
 }
 
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum DecimalError {
+    #[error("Decimal must be non-empty ASCII digits")]
+    NotDigits,
+
+    #[error("Decimal out of range")]
+    OutOfRange,
+}
+
 fn encode(bytes: &[u8]) -> String {
     format!("0x{}", hex::encode(bytes))
 }
@@ -35,12 +44,37 @@ fn decode_field(text: &str) -> Result<Field, HexError> {
     Field::try_from(B256::from(bytes)).map_err(|_| HexError::InvalidField)
 }
 
-fn decode_bytes31<T>(text: &str) -> Result<T, HexError>
+fn decode_fixed<T>(text: &str) -> Result<T, HexError>
 where
     T: for<'a> TryFrom<&'a [u8], Error = TryFromSliceError>,
 {
     Ok(T::try_from(decode(text)?.as_slice())?)
 }
+
+fn decode_decimal<T: FromStr>(text: &str) -> Result<T, DecimalError> {
+    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(DecimalError::NotDigits);
+    }
+    text.parse().map_err(|_| DecimalError::OutOfRange)
+}
+
+uniffi::custom_type!(Address, String, {
+    remote,
+    lower: |value| value.to_checksum(None),
+    try_lift: |text| Ok(decode_fixed(&text)?),
+});
+
+uniffi::custom_type!(U256, String, {
+    remote,
+    lower: |value| value.to_string(),
+    try_lift: |text| Ok(decode_decimal(&text)?),
+});
+
+uniffi::custom_type!(u128, String, {
+    remote,
+    lower: |value| value.to_string(),
+    try_lift: |text| Ok(decode_decimal(&text)?),
+});
 
 uniffi::custom_type!(Bytes, String, {
     remote,
@@ -57,13 +91,13 @@ uniffi::custom_type!(Field, String, {
 uniffi::custom_type!(Nullifier, String, {
     remote,
     lower: |value| encode(value.as_bytes()),
-    try_lift: |text| Ok(decode_bytes31(&text)?),
+    try_lift: |text| Ok(decode_fixed(&text)?),
 });
 
 uniffi::custom_type!(Secret, String, {
     remote,
     lower: |value| encode(value.as_bytes()),
-    try_lift: |text| Ok(decode_bytes31(&text)?),
+    try_lift: |text| Ok(decode_fixed(&text)?),
 });
 
 #[cfg(test)]
@@ -71,7 +105,9 @@ mod tests {
     use alloy::primitives::U256;
     use kohaku_tornadocash::{Field, Secret};
 
-    use super::{HexError, decode, decode_bytes31, decode_field, encode};
+    use super::{
+        DecimalError, HexError, decode, decode_decimal, decode_field, decode_fixed, encode,
+    };
 
     #[test]
     fn rejects_hex_without_prefix() {
@@ -84,7 +120,7 @@ mod tests {
             let text = encode(&vec![0; length]);
 
             assert!(matches!(
-                decode_bytes31::<Secret>(&text),
+                decode_fixed::<Secret>(&text),
                 Err(HexError::InvalidLength(_))
             ));
         }
@@ -118,5 +154,21 @@ mod tests {
             decode_field(&text).unwrap(),
             Field::try_from(U256::from(0xab)).unwrap()
         );
+    }
+
+    #[test]
+    fn rejects_empty_decimal() {
+        assert!(matches!(
+            decode_decimal::<U256>(""),
+            Err(DecimalError::NotDigits)
+        ));
+    }
+
+    #[test]
+    fn rejects_signed_decimal() {
+        assert!(matches!(
+            decode_decimal::<u128>("+1"),
+            Err(DecimalError::NotDigits)
+        ));
     }
 }
