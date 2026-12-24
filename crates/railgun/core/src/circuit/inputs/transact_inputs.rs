@@ -7,7 +7,7 @@ use thiserror::Error;
 use crate::{
     account::signer::{RailgunSigner, RailgunSignerError},
     caip::AssetId,
-    crypto::keys::U256Key,
+    crypto::keys::{NullifyingKey, U256Key},
     merkle_tree::{MerkleRoot, MerkleTreeError, UtxoMerkleTree, proof_indices},
     note::{Note, utxo::UtxoNote},
 };
@@ -28,7 +28,7 @@ pub struct TransactCircuitInputs {
     value_in: Vec<U256>,
     path_elements: Vec<Vec<U256>>,
     leaves_indices: Vec<U256>,
-    nullifying_key: U256,
+    nullifying_key: NullifyingKey,
     npk_out: Vec<U256>,
     value_out: Vec<U256>,
 }
@@ -143,7 +143,7 @@ impl TransactCircuitInputs {
 
         let leaves_indices = merkle_proofs.iter().map(proof_indices).collect();
 
-        let nullifying_key = signer.viewing_key().nullifying_key().to_u256();
+        let nullifying_key = signer.viewing_key().nullifying_key();
         let npk_out = notes_out
             .iter()
             .map(|note| note.note_public_key())
@@ -188,7 +188,7 @@ impl TransactCircuitInputs {
             self.path_elements.iter().flatten().copied().collect(),
         );
         m.insert("leavesIndices".into(), self.leaves_indices.clone());
-        m.insert("nullifyingKey".into(), vec![self.nullifying_key]);
+        m.insert("nullifyingKey".into(), vec![self.nullifying_key.to_u256()]);
         m.insert("npkOut".into(), self.npk_out.clone());
         m.insert("valueOut".into(), self.value_out.clone());
         m
