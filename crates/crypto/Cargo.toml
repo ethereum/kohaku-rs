@@ -3,6 +3,8 @@ name = "kohaku-crypto"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
 ark-bn254 = { workspace = true }
