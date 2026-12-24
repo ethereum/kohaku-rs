@@ -105,7 +105,7 @@ impl TransactCircuitInputs {
         let merkleroot = merkle_tree.root()?;
         let merkle_proofs: Vec<_> = notes_in
             .iter()
-            .map(|note| merkle_tree.generate_proof(note.hash()))
+            .map(|note| merkle_tree.generate_proof_at(note.leaf_index, note.hash()))
             .collect::<Result<_, _>>()?;
 
         let nullifiers: Vec<U256> = notes_in.iter().map(|note| note.nullifier).collect();
@@ -192,5 +192,59 @@ impl TransactCircuitInputs {
         m.insert("npkOut".into(), self.npk_out.clone());
         m.insert("valueOut".into(), self.value_out.clone());
         m
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloy::primitives::address;
+    use rand::random;
+
+    use super::*;
+    use crate::{
+        account::signer::PrivateKeySigner, note::transfer::TransferNote,
+        poi::types::BlindedCommitmentType,
+    };
+
+    /// Notes with equal commitments are each proved at their own leaf, the one their nullifier
+    /// is derived from.
+    #[tokio::test]
+    async fn test_equal_commitments_use_their_own_leaf() {
+        let signer = PrivateKeySigner::new_evm(random(), random(), 1);
+        let asset = AssetId::erc20(address!("0xDEADDEADDEADDEADDEADDEADDEADDEADDEADDEAD"));
+        let notes = [0, 1].map(|leaf_index| {
+            UtxoNote::new(
+                0,
+                leaf_index,
+                signer.clone(),
+                asset,
+                1,
+                [5; 16],
+                "",
+                BlindedCommitmentType::Shield,
+            )
+        });
+        let out: [Box<dyn Note>; 1] = [Box::new(TransferNote::new(
+            signer.viewing_key(),
+            signer.address(),
+            asset,
+            2,
+            random(),
+            "",
+        ))];
+        let mut tree = UtxoMerkleTree::new(0);
+        tree.insert_leaves(&[notes[0].hash(), notes[1].hash()], 0)
+            .unwrap();
+
+        let inputs =
+            TransactCircuitInputs::from_inputs(&tree, U256::ZERO, signer, asset, &notes, &out)
+                .await
+                .unwrap();
+        assert_eq!(notes[0].hash(), notes[1].hash());
+        assert_eq!(inputs.leaves_indices, [U256::from(0), U256::from(1)]);
+        assert!(matches!(
+            tree.generate_proof_at(0, out[0].hash()),
+            Err(MerkleTreeError::MissingLeaf)
+        ));
     }
 }

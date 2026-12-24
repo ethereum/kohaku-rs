@@ -50,6 +50,20 @@ impl UtxoMerkleTree {
         self.inner.generate_proof(leaf.into())
     }
 
+    /// Inclusion proof for the leaf at `index`, which must hold `leaf`. The contract accepts equal
+    /// commitments, so the hash alone doesn't say which leaf a note is.
+    pub(crate) fn generate_proof_at(
+        &self,
+        index: u32,
+        leaf: UtxoLeafHash,
+    ) -> Result<MerkleProof, MerkleTreeError> {
+        let proof = self.inner.generate_proof_at(index as usize)?;
+        if proof.leaf != leaf.0 {
+            return Err(MerkleTreeError::MissingLeaf);
+        }
+        Ok(proof)
+    }
+
     /// Append leaves to the end of the tree and immediately rebuild.
     pub fn insert_leaves(
         &mut self,
