@@ -301,7 +301,7 @@ mod tests {
         let note = test_note();
         let nullifying_key = note.nullifying_key;
 
-        insta::assert_debug_snapshot!(nullifying_key);
+        insta::assert_snapshot!(nullifying_key);
     }
 
     #[test]

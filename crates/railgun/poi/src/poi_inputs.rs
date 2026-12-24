@@ -40,7 +40,7 @@ pub struct PoiCircuitInputs {
 
     // Spender wallet info
     spending_public_key: [U256; 2],
-    nullifying_key: U256,
+    nullifying_key: NullifyingKey,
 
     // Nullified notes data
     token: U256,
@@ -203,7 +203,7 @@ impl PoiCircuitInputs {
             nullifiers: pad_with_zero_value(nullifiers, max_size),
             commitments: pad_with_zero_value(out_commitments.to_vec(), max_size),
             spending_public_key: [spending_pubkey.x_u256(), spending_pubkey.y_u256()],
-            nullifying_key: nullifying_key.to_u256(),
+            nullifying_key,
             token: token_hash,
             randoms_in: pad_with_zero_value(randoms_in, max_size),
             values_in: pad_with_zero(values_in, max_size),
@@ -260,7 +260,7 @@ impl PoiCircuitInputs {
             "spendingPublicKey".into(),
             vec![self.spending_public_key[0], self.spending_public_key[1]],
         );
-        m.insert("nullifyingKey".into(), vec![self.nullifying_key]);
+        m.insert("nullifyingKey".into(), vec![self.nullifying_key.to_u256()]);
         m.insert("token".into(), vec![self.token]);
         m.insert("randomsIn".into(), self.randoms_in.clone());
         m.insert("valuesIn".into(), self.values_in.clone());

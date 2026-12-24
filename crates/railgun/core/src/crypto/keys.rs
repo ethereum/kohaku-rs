@@ -101,8 +101,17 @@ pub trait U256Key: ByteKey {
     }
 }
 
+macro_rules! debug_value {
+    ($key:expr, public) => {
+        $key.to_hex()
+    };
+    ($key:expr, secret) => {
+        "[REDACTED]"
+    };
+}
+
 macro_rules! impl_byte_key {
-    ($name:ident) => {
+    ($name:ident, $kind:ident) => {
         impl ByteKey for $name {
             fn from_bytes(bytes: [u8; 32]) -> Self {
                 Self(bytes)
@@ -120,7 +129,7 @@ macro_rules! impl_byte_key {
 
         impl std::fmt::Debug for $name {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                write!(f, "{}({})", stringify!($name), self.to_hex())
+                write!(f, "{}({})", stringify!($name), debug_value!(self, $kind))
             }
         }
 
@@ -156,13 +165,13 @@ macro_rules! impl_byte_key {
     };
 }
 
-impl_byte_key!(SpendingKey);
-impl_byte_key!(ViewingKey);
-impl_byte_key!(ViewingPublicKey);
-impl_byte_key!(SharedKey);
-impl_byte_key!(NullifyingKey);
-impl_byte_key!(BlindedKey);
-impl_byte_key!(MasterPublicKey);
+impl_byte_key!(SpendingKey, secret);
+impl_byte_key!(ViewingKey, secret);
+impl_byte_key!(ViewingPublicKey, public);
+impl_byte_key!(SharedKey, secret);
+impl_byte_key!(NullifyingKey, secret);
+impl_byte_key!(BlindedKey, public);
+impl_byte_key!(MasterPublicKey, public);
 
 impl SpendingKey {
     #[must_use]
@@ -416,6 +425,7 @@ mod tests {
 
         assert_eq!(expected_x, spending_pubkey.x_hex());
         assert_eq!(expected_y, spending_pubkey.y_hex());
+        assert_eq!("SpendingKey([REDACTED])", format!("{spending_key:?}"));
     }
 
     #[test]
@@ -428,6 +438,7 @@ mod tests {
         let expected_pubkey = "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394";
 
         assert_eq!(expected_pubkey, viewing_pubkey.to_hex());
+        assert_eq!("ViewingKey([REDACTED])", format!("{viewing_key:?}"));
     }
 
     #[test]
@@ -462,6 +473,7 @@ mod tests {
 
         assert_eq!(expected_shared_key, shared_key_ab.to_hex());
         assert_eq!(shared_key_ab.to_hex(), shared_key_ba.to_hex());
+        assert_eq!("SharedKey([REDACTED])", format!("{shared_key_ab:?}"));
     }
 
     #[test]
@@ -472,6 +484,7 @@ mod tests {
 
         let expected = "186ab99ece60e112b37c660eaf7ca6dbcb04dc434e04aa5e106e94abc6c81936";
         assert_eq!(expected, nullifying_key.to_hex());
+        assert_eq!("NullifyingKey([REDACTED])", format!("{nullifying_key:?}"));
     }
 
     #[test]
