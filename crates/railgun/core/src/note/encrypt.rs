@@ -28,7 +28,7 @@ pub enum EncryptError {
 
 /// Encrypts a note into a `CommitmentCiphertext`
 ///
-/// TODO: Add details on blind
+/// `blind` hides the sender's viewing key from anyone who knows `shared_random`.
 ///
 /// # Panics
 /// Panics only if the encrypted fixed-size fields have unexpected lengths.

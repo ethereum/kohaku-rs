@@ -23,6 +23,8 @@ pub struct TransferNote {
     pub value: u128,
     pub random: [u8; 16],
     pub memo: String,
+    /// Hides the sender from anyone who knows `random`, including the receiver.
+    pub(crate) hide_sender: bool,
 }
 
 impl TransferNote {
@@ -42,7 +44,13 @@ impl TransferNote {
             value,
             random,
             memo: memo.to_string(),
+            hide_sender: false,
         }
+    }
+
+    pub(crate) fn with_hidden_sender(mut self) -> Self {
+        self.hide_sender = true;
+        self
     }
 }
 
@@ -55,7 +63,7 @@ impl EncryptableNote for TransferNote {
             &self.asset,
             &self.memo,
             self.from_key,
-            false,
+            self.hide_sender,
             rng,
         )
     }
@@ -108,7 +116,7 @@ mod tests {
         caip::AssetId,
         crypto::keys::{ByteKey, SpendingKey, ViewingKey},
         merkle_tree::UtxoLeafHash,
-        note::{Note, transfer::TransferNote},
+        note::{EncryptableNote, Note, encrypt::blind_viewing_keys, transfer::TransferNote},
     };
 
     #[test]
@@ -133,5 +141,33 @@ mod tests {
         )
         .into();
         assert_eq!(hash, expected);
+    }
+
+    #[test]
+    fn test_hidden_sender_not_recoverable_from_random() {
+        let sender = ViewingKey::from_bytes([3u8; 32]);
+        let receiver = RailgunAddress::from_private_keys(
+            SpendingKey::from_bytes([1u8; 32]),
+            ViewingKey::from_bytes([2u8; 32]),
+            ChainId::evm(1),
+        );
+        let asset = AssetId::Erc20(address!("0x1234567890123456789012345678901234567890"));
+        let note = TransferNote::new(sender, receiver, asset, 90, [2u8; 16], "memo");
+
+        let mut shared_random = [0u8; 32];
+        shared_random[..16].copy_from_slice(&note.random);
+        let (from_random, _) = blind_viewing_keys(
+            sender.public_key(),
+            receiver.viewing_pubkey(),
+            &shared_random,
+            &[0u8; 32],
+        )
+        .unwrap();
+
+        let shown = note.encrypt(&mut rand::rng()).unwrap();
+        assert_eq!(*shown.blindedSenderViewingKey, *from_random.as_bytes());
+
+        let hidden = note.with_hidden_sender().encrypt(&mut rand::rng()).unwrap();
+        assert_ne!(*hidden.blindedSenderViewingKey, *from_random.as_bytes());
     }
 }

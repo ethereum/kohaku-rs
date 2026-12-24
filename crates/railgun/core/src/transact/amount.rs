@@ -238,6 +238,7 @@ pub fn attach_fee(
         });
     };
 
+    // The paymaster flow publishes the fee note's random.
     let fee_note = TransferNote::new(
         fee_payer.viewing_key(),
         fee_to,
@@ -245,7 +246,8 @@ pub fn attach_fee(
         fee,
         rng.random(),
         "fee",
-    );
+    )
+    .with_hidden_sender();
 
     if let Some(spend) = spends.iter_mut().find(|spend| {
         spend.tree() == tree
@@ -580,7 +582,7 @@ mod tests {
             with_fee[0]
                 .transfers()
                 .iter()
-                .any(|note| note.memo() == "fee" && note.value() == 10)
+                .any(|note| note.memo() == "fee" && note.value() == 10 && note.hide_sender)
         );
         assert_eq!(with_fee[0].change_note().unwrap().value(), 60);
 
@@ -610,6 +612,7 @@ mod tests {
         assert_eq!(fee_spend.transfers().len(), 1);
         assert_eq!(fee_spend.transfers()[0].value(), 10);
         assert_eq!(fee_spend.transfers()[0].memo(), "fee");
+        assert!(fee_spend.transfers()[0].hide_sender);
         assert_eq!(fee_spend.change_note().unwrap().value(), 30);
         assert!(
             with_fee
