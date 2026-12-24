@@ -28,7 +28,9 @@ pub enum EncryptError {
 
 /// Encrypts a note into a `CommitmentCiphertext`
 ///
-/// TODO: Add details on blind
+/// `blind` mixes a sender random into the blinding scalar, readable only by the sender. Without
+/// it the scalar is derived from `shared_random` alone, so anyone who learns `shared_random` can
+/// recover the sender's viewing public key.
 ///
 /// # Panics
 /// Panics only if the encrypted fixed-size fields have unexpected lengths.

@@ -287,6 +287,47 @@ mod tests {
         assert_eq!(account.spent()[0].leaf_index, 9);
     }
 
+    /// Hiding the sender of a note keeps it readable by the recipient, and by the sender itself.
+    #[test]
+    fn test_hidden_sender_note_is_recovered() {
+        let sender = PrivateKeySigner::new_evm(random(), random(), 1);
+        let recipient = PrivateKeySigner::new_evm(random(), random(), 1);
+        let asset = AssetId::erc20(address!("0xDEADDEADDEADDEADDEADDEADDEADDEADDEADDEAD"));
+        let note = TransferNote::new(
+            sender.viewing_key(),
+            recipient.address(),
+            asset,
+            42,
+            random(),
+            "fee",
+        )
+        .with_hidden_sender();
+        let ciphertext = note.encrypt(&mut rand::rng()).unwrap();
+        let event = syncer::Transact {
+            tree_number: 0,
+            leaf_index: 7,
+            hash: note.hash().into(),
+            ciphertext: ciphertext.clone().into(),
+            blinded_sender_viewing_key: *ciphertext.blindedSenderViewingKey,
+            blinded_receiver_viewing_key: *ciphertext.blindedReceiverViewingKey,
+            annotation_data: ciphertext.annotationData.to_vec(),
+        };
+
+        let mut account = IndexedAccount::from_state(sender, IndexedAccountState::default());
+        account.handle_transact_event(&event).unwrap();
+        let sent = account.sent();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].value, 42);
+        assert_eq!(sent[0].note_public_key, note.note_public_key());
+
+        let mut account = IndexedAccount::from_state(recipient, IndexedAccountState::default());
+        account.handle_transact_event(&event).unwrap();
+        let received = account.unspent();
+        assert_eq!(received.len(), 1);
+        assert_eq!(received[0].value, 42);
+        assert_eq!(received[0].random, note.random);
+    }
+
     #[test]
     fn test_event_handling() {
         let sender = PrivateKeySigner::new_evm(random(), random(), 1);
