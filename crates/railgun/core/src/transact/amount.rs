@@ -238,7 +238,7 @@ pub fn attach_fee(
         });
     };
 
-    // The note's random is public in `paymasterData`, so the payer has to be hidden.
+    // The paymaster flow publishes the fee note's random.
     let fee_note = TransferNote::new(
         fee_payer.viewing_key(),
         fee_to,

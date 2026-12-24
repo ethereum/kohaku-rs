@@ -287,7 +287,7 @@ mod tests {
         assert_eq!(account.spent()[0].leaf_index, 9);
     }
 
-    /// Hiding the sender of a note keeps it readable by the recipient, and by the sender itself.
+    /// The sender and the recipient can both still open a note that hides its sender.
     #[test]
     fn test_hidden_sender_note_is_recovered() {
         let sender = PrivateKeySigner::new_evm(random(), random(), 1);

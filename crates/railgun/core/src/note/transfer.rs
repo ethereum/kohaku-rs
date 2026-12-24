@@ -23,9 +23,8 @@ pub struct TransferNote {
     pub value: u128,
     pub random: [u8; 16],
     pub memo: String,
-    /// Whether the sender's viewing key is also blinded with a random only the sender can read.
-    /// Without it, anyone who learns `random` can recover that key.
-    pub hide_sender: bool,
+    /// Hides the sender from anyone who knows `random`, including the receiver.
+    pub(crate) hide_sender: bool,
 }
 
 impl TransferNote {
@@ -49,9 +48,7 @@ impl TransferNote {
         }
     }
 
-    /// Hides the sender from the receiver, and from anyone else who learns the note's random.
-    #[must_use]
-    pub fn with_hidden_sender(mut self) -> Self {
+    pub(crate) fn with_hidden_sender(mut self) -> Self {
         self.hide_sender = true;
         self
     }
@@ -147,7 +144,7 @@ mod tests {
     }
 
     #[test]
-    fn a_hidden_sender_is_not_recoverable_from_the_note_random() {
+    fn test_hidden_sender_not_recoverable_from_random() {
         let sender = ViewingKey::from_bytes([3u8; 32]);
         let receiver = RailgunAddress::from_private_keys(
             SpendingKey::from_bytes([1u8; 32]),
@@ -157,7 +154,6 @@ mod tests {
         let asset = AssetId::Erc20(address!("0x1234567890123456789012345678901234567890"));
         let note = TransferNote::new(sender, receiver, asset, 90, [2u8; 16], "memo");
 
-        // The blinded sender key, derived without a sender random.
         let mut shared_random = [0u8; 32];
         shared_random[..16].copy_from_slice(&note.random);
         let (from_random, _) = blind_viewing_keys(
