@@ -66,8 +66,9 @@ pub fn encrypt_note(
     )?;
 
     let ctr0: [u8; 16] = concat_arrays(&[output_type], &sender_random);
-    let ctr1 = [0u8; 16];
-    let ctr2 = application_identifier;
+    // 15 bytes each like Railgun's engine, because the total length is public.
+    let ctr1 = [0u8; 15];
+    let [_, ctr2 @ ..] = application_identifier;
     let ctr = viewing_key.encrypt_ctr(&[&ctr0, &ctr1, &ctr2], &rng.random());
 
     let bundle_1: [u8; 32] = gcm.data[0].clone().try_into().unwrap();
@@ -87,8 +88,8 @@ pub fn encrypt_note(
         ],
         blindedSenderViewingKey: blinded_sender.to_u256().into(),
         blindedReceiverViewingKey: blinded_receiver.to_u256().into(),
-        // ctr_iv (16) | outputType (1) | senderRandom (15) | padding (16) | applicationIdentifier
-        // (16)
+        // ctr_iv (16) | outputType (1) | senderRandom (15) | padding (15) | applicationIdentifier
+        // (15)
         annotationData: [ctr.iv.as_slice(), &ctr.data[0], &ctr.data[1], &ctr.data[2]]
             .concat()
             .into(),
@@ -237,6 +238,7 @@ mod tests {
         )
         .unwrap();
 
+        assert_eq!(62, encrypted.annotationData.len());
         insta::assert_debug_snapshot!(encrypted);
     }
 

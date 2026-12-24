@@ -354,7 +354,7 @@ impl Spend {
                 self.asset(),
                 change,
                 rng.random(),
-                "change",
+                "",
             ))
         } else {
             None
@@ -591,7 +591,7 @@ mod tests {
         assert_eq!(spend.transfers()[0].value(), 30);
         assert_eq!(spend.transfers()[0].memo(), "memo");
         assert_eq!(spend.change_note().unwrap().value(), 70);
-        assert_eq!(spend.change_note().unwrap().memo(), "change");
+        assert_eq!(spend.change_note().unwrap().memo(), "");
         let inputs = spend.inputs().iter().map(Note::value).sum::<u128>();
         let outputs = spend.transfers().iter().map(Note::value).sum::<u128>()
             + spend.change_note().map_or(0, Note::value);
