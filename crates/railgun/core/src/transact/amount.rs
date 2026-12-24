@@ -327,7 +327,7 @@ fn build_group(
                 asset,
                 change_value,
                 rng.random(),
-                "change",
+                "",
             ))
         } else {
             None
@@ -374,7 +374,7 @@ fn open_fee_spend(
             fee_asset,
             change_value,
             rng.random(),
-            "change",
+            "",
         ))
     } else {
         None
@@ -502,7 +502,7 @@ mod tests {
         assert_eq!(spends[0].transfers()[0].value(), 50);
         assert_eq!(spends[0].transfers()[0].memo(), "pay");
         assert_eq!(spends[0].change_note().unwrap().value(), 60);
-        assert_eq!(spends[0].change_note().unwrap().memo(), "change");
+        assert_eq!(spends[0].change_note().unwrap().memo(), "");
 
         let reversed = [note(&me, 0, 0, 70), note(&me, 0, 1, 40)];
         let spends = AmountIntents::new()
