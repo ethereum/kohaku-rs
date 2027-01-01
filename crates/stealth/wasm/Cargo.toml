@@ -1,0 +1,30 @@
+[package]
+name = "kohaku-stealth-wasm"
+version = "0.1.0"
+edition = "2024"
+description = "WASM bindings for the kohaku-stealth ERC-8441 scheme 3 client"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+alloy = { workspace = true }
+kohaku-stealth = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+tsify = { workspace = true }
+wasm-bindgen = { workspace = true }
+zeroize = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom_02 = { version = "0.2", package = "getrandom", features = ["js"] }
+getrandom_04 = { version = "0.4", package = "getrandom", features = ["wasm_js"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+wasm-bindgen-test = { workspace = true }
+
+[lints]
+workspace = true

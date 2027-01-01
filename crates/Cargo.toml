@@ -5,6 +5,7 @@ members = [
     "fork-kit",
     "merkle-tree",
     "stealth",
+    "stealth/wasm",
     "poseidon-rust",
     "railgun/core",
     "railgun/poi",

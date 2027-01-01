@@ -5508,6 +5508,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kohaku-stealth-wasm"
+version = "0.1.0"
+dependencies = [
+ "alloy",
+ "getrandom 0.2.17",
+ "getrandom 0.4.3",
+ "kohaku-stealth",
+ "serde",
+ "serde_json",
+ "tsify",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+ "zeroize",
+]
+
+[[package]]
 name = "kohaku-tor-rpc"
 version = "0.0.1"
 dependencies = [
