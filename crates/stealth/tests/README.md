@@ -26,7 +26,7 @@ do not cover HTTP or CORS.
 
 ## Fixtures
 
-The fixtures come from [pq-stealth-scheme3-public v0.1.0][upstream].
+The fixtures come from [pq-stealth-scheme3-public at 8b28d49 (ML-KEM-1024)][upstream].
 
 | Fixture or test | Upstream source |
 | --- | --- |
@@ -48,8 +48,8 @@ cargo run --locked -p pqsa-per-payment --example emit_payment_json
 
 Save stdout to `crates/stealth/tests/fixtures/payment.json` in this repo.
 
-[upstream]: https://github.com/namnc/pq-stealth-scheme3-public/tree/v0.1.0
-[announcer]: https://github.com/namnc/pq-stealth-scheme3-public/blob/v0.1.0/harness/announcement/deployed_bytecode.hex
-[registry]: https://github.com/namnc/pq-stealth-scheme3-public/blob/v0.1.0/harness/registration/deployed_bytecode.hex
-[payment]: https://github.com/namnc/pq-stealth-scheme3-public/blob/v0.1.0/crates/per-payment/examples/emit_payment_json.rs
-[vectors]: https://github.com/namnc/pq-stealth-scheme3-public/blob/v0.1.0/vectors/section-2.json
+[upstream]: https://github.com/namnc/pq-stealth-scheme3-public/tree/8b28d49add7d9fc510ee67ad40272ef5448cdcea
+[announcer]: https://github.com/namnc/pq-stealth-scheme3-public/blob/8b28d49add7d9fc510ee67ad40272ef5448cdcea/harness/announcement/deployed_bytecode.hex
+[registry]: https://github.com/namnc/pq-stealth-scheme3-public/blob/8b28d49add7d9fc510ee67ad40272ef5448cdcea/harness/registration/deployed_bytecode.hex
+[payment]: https://github.com/namnc/pq-stealth-scheme3-public/blob/8b28d49add7d9fc510ee67ad40272ef5448cdcea/crates/per-payment/examples/emit_payment_json.rs
+[vectors]: https://github.com/namnc/pq-stealth-scheme3-public/blob/8b28d49add7d9fc510ee67ad40272ef5448cdcea/vectors/section-2.json
